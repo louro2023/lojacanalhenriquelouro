@@ -131,8 +131,12 @@ export const INITIAL_GAMES: GameItem[] = [
           'Patch de correção: ajusta o erro de fechar o jogo, ajusta o clima para chover e traz mais melhorias.',
       },
       {
-        name: 'Download de Todas as DLCs',
+        name: 'Download de Todas as DLCs — Opção 1 (Google Drive)',
         url: 'https://drive.google.com/drive/folders/12_74Es6KXJuXLVPNnwrLbi3bebPFPxUs?usp=sharing',
+      },
+      {
+        name: 'Download de Todas as DLCs — Opção 2 (VikingFile)',
+        url: 'https://vik1ngf1le.online/f/CvuoiWBG5g',
       },
     ],
   },
