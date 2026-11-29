@@ -105,6 +105,12 @@ export const INITIAL_GAMES: GameItem[] = [
     description: 'Explore o vibrante estado de Leonida e as ruas ensolaradas de Vice City no maior mundo aberto da Rockstar Games, compatível com 4.xx a 13.60 e ZSTD no PS5.',
     extraLinks: [
       {
+        name: 'Download Versão Corrigida (Recomendado)',
+        url: 'https://vikingfile.com/f/wEhdGyM8oo#Grand',
+        description:
+          'Versão com os erros já corrigidos! Com esta versão não é necessário instalar o patch de correção.',
+      },
+      {
         name: 'Opção 1 — 4.xx a 13.60 (DataNodes)',
         url: 'https://link-vault.org/c/Iu1bNOpz#DataNodes',
       },
