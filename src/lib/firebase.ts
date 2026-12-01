@@ -93,6 +93,18 @@ export interface SupporterMessageItem {
 
 export const INITIAL_GAMES: GameItem[] = [
   {
+    id: 'mario_kart_world',
+    title: 'Mario Kart World Switch 2 60 FPS FPK',
+    realName: 'Mario Kart World Switch 2 - 60 FPS FPK',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/ZnEQ8BIOpX',
+    coverUrl: '/covers/mario_kart_world.jpg',
+    likes: 486,
+    downloads: 940,
+    developer: 'Nintendo / Switch 2 • 60 FPS FPK',
+    description: 'Corridas emocionantes em mundo aberto a 60 FPS FPK (edição Switch 2) com pistas interconectadas, novos modos e diversão em alta velocidade.',
+  },
+  {
     id: 'gta_vi',
     title: 'Grand Theft Auto VI GTA 6',
     realName: 'Grand Theft Auto VI',
