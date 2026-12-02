@@ -93,16 +93,28 @@ export interface SupporterMessageItem {
 
 export const INITIAL_GAMES: GameItem[] = [
   {
+    id: 'frame_gen_gta6',
+    title: 'Frame Gen GTA6 GTA VI 60 FPS',
+    realName: 'Frame Gen GTA6',
+    platform: 'PS5',
+    driveUrl: 'https://vik1ngf1le.online/f/9NSLoBWX6r',
+    coverUrl: '/covers/frame_gen_gta6.jpg',
+    likes: 412,
+    downloads: 830,
+    developer: 'Rockstar Games / Mod 60 FPS',
+    description: 'Patch Frame Gen para GTA VI no PS5 trazendo fluidez aprimorada e experiência suave em 60 FPS.',
+  },
+  {
     id: 'mario_kart_world',
-    title: 'Mario Kart World Switch 2 60 FPS FPK',
-    realName: 'Mario Kart World Switch 2 - 60 FPS FPK',
+    title: 'Mario Kart World Switch 2 60 FPS FFPKG',
+    realName: 'Mario Kart World Switch 2 - 60 FPS FFPKG',
     platform: 'PS5',
     driveUrl: 'https://vikingfile.com/f/ZnEQ8BIOpX',
     coverUrl: '/covers/mario_kart_world.jpg',
     likes: 486,
     downloads: 940,
-    developer: 'Nintendo / Switch 2 • 60 FPS FPK',
-    description: 'Corridas emocionantes em mundo aberto a 60 FPS FPK (edição Switch 2) com pistas interconectadas, novos modos e diversão em alta velocidade.',
+    developer: 'Nintendo / Switch 2 • 60 FPS FFPKG',
+    description: 'Corridas emocionantes em mundo aberto a 60 FPS FFPKG (edição Switch 2) com pistas interconectadas, novos modos e diversão em alta velocidade.',
   },
   {
     id: 'gta_vi',
