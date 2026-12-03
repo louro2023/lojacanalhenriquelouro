@@ -353,6 +353,7 @@ export default function App() {
             extraLinks={activeGame.extraLinks}
             primaryDownloadLabel={activeGame.primaryDownloadLabel}
             primaryDownloadNote={activeGame.primaryDownloadNote}
+            instructions={activeGame.instructions}
             onOpenSupport={() => setIsSupportModalOpen(true)}
           />
         );

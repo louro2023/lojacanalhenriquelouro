@@ -30,6 +30,7 @@ interface DownloadModalProps {
   extraLinks?: GameExtraLink[];
   primaryDownloadLabel?: string;
   primaryDownloadNote?: string;
+  instructions?: string;
 }
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({
@@ -43,6 +44,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
   extraLinks,
   primaryDownloadLabel,
   primaryDownloadNote,
+  instructions,
 }) => {
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -128,6 +130,15 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
           Oferta parceira aberta em nova guia! Agora clique no botão abaixo para prosseguir para o download oficial do jogo.
         </p>
 
+        {/* Orientação Específica de Instalação (ex: Extrair na raiz do pendrive) */}
+        {instructions && (
+          <div className="p-3.5 mb-4 rounded-xl bg-amber-500/15 border border-amber-400/50 text-center animate-in fade-in shadow-[0_0_15px_rgba(245,158,11,0.18)]">
+            <p className="text-xs sm:text-sm font-extrabold text-amber-200 leading-snug">
+              📌 {instructions}
+            </p>
+          </div>
+        )}
+
         {/* Informação sobre Senha de Descompactação */}
         <div className="p-3 mb-4 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-center animate-in fade-in shadow-[0_0_15px_rgba(0,210,255,0.15)]">
           <p className="text-xs font-bold text-cyan-200">
@@ -175,24 +186,31 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
         {/* Actions */}
         <div className="w-full space-y-2.5">
           {/* Botão Direto para o Download do Jogo (sem anúncios extras) */}
-          <a
-            href={targetDriveUrl || '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleDownloadClick}
-            className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 cursor-pointer touch-manipulation select-none"
-          >
-            <span className="font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2">
-              <Download className="w-4 h-4 shrink-0" />
-              <span>{primaryDownloadLabel || 'Prosseguir para Download do Jogo'}</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
-            </span>
-            {primaryDownloadNote && (
-              <span className="text-[11px] font-bold text-black/80 normal-case tracking-normal leading-snug text-center">
-                {primaryDownloadNote}
+          {targetDriveUrl ? (
+            <a
+              href={targetDriveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleDownloadClick}
+              className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 cursor-pointer touch-manipulation select-none"
+            >
+              <span className="font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2">
+                <Download className="w-4 h-4 shrink-0" />
+                <span>{primaryDownloadLabel || 'Prosseguir para Download do Jogo'}</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
               </span>
-            )}
-          </a>
+              {primaryDownloadNote && (
+                <span className="text-[11px] font-bold text-black/80 normal-case tracking-normal leading-snug text-center">
+                  {primaryDownloadNote}
+                </span>
+              )}
+            </a>
+          ) : (
+            <div className="w-full py-4 px-4 rounded-xl bg-slate-800/80 border border-slate-600/50 text-slate-300 font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 select-none">
+              <Download className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Link de Download em Breve</span>
+            </div>
+          )}
 
           {/* Extra Download Links (Unlocker / Partes Adicionais / Espelhos) */}
           {extraLinks && extraLinks.length > 0 && (
@@ -225,23 +243,25 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
           )}
 
           {/* Copy Direct Link Button */}
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 hover:text-white font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-300 font-bold">Link Copiado!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-slate-400" />
-                <span>Copiar Link de Download</span>
-              </>
-            )}
-          </button>
+          {targetDriveUrl && (
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 hover:text-white font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-emerald-300 font-bold">Link Copiado!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Copiar Link de Download</span>
+                </>
+              )}
+            </button>
+          )}
 
           {/* Support prompt banner inside modal */}
           {onOpenSupport && (

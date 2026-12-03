@@ -77,6 +77,7 @@ export interface GameItem {
   extraLinks?: GameExtraLink[];
   primaryDownloadLabel?: string;
   primaryDownloadNote?: string;
+  instructions?: string;
 }
 
 export const RAFAEL_PARTNER_CREDIT: PartnerCredit = {
@@ -94,6 +95,19 @@ export interface SupporterMessageItem {
 }
 
 export const INITIAL_GAMES: GameItem[] = [
+  {
+    id: 'pack_lojas_ps5',
+    title: 'PACK LOJAS PS5 - ATUALIZADO',
+    realName: 'PACK LOJAS PS5 - ATUALIZADO',
+    platform: 'PS5',
+    driveUrl: 'https://vik1ngf1le.online/f/Sen3sX9DL6',
+    coverUrl: '/covers/pack_lojas_ps5.jpg',
+    likes: 320,
+    downloads: 610,
+    developer: 'Canal Henrique Louro • PS5',
+    description: 'Orientação: Extrair os arquivos na raiz do pendrive!',
+    instructions: 'Orientação: Extrair os arquivos na raiz do pendrive!',
+  },
   {
     id: 'frame_gen_gta6',
     title: 'Frame Gen GTA6 GTA VI 60 FPS',
