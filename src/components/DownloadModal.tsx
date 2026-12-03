@@ -28,6 +28,8 @@ interface DownloadModalProps {
   onOpenSupport?: () => void;
   partnerCredit?: PartnerCredit;
   extraLinks?: GameExtraLink[];
+  primaryDownloadLabel?: string;
+  primaryDownloadNote?: string;
 }
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({
@@ -39,6 +41,8 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
   onOpenSupport,
   partnerCredit,
   extraLinks,
+  primaryDownloadLabel,
+  primaryDownloadNote,
 }) => {
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -176,11 +180,18 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleDownloadClick}
-            className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-black font-black text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation select-none"
+            className="w-full py-4 px-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 cursor-pointer touch-manipulation select-none"
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Prosseguir para Download do Jogo</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
+            <span className="font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2">
+              <Download className="w-4 h-4 shrink-0" />
+              <span>{primaryDownloadLabel || 'Prosseguir para Download do Jogo'}</span>
+              <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
+            </span>
+            {primaryDownloadNote && (
+              <span className="text-[11px] font-bold text-black/80 normal-case tracking-normal leading-snug text-center">
+                {primaryDownloadNote}
+              </span>
+            )}
           </a>
 
           {/* Extra Download Links (Unlocker / Partes Adicionais / Espelhos) */}

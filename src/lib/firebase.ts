@@ -75,6 +75,8 @@ export interface GameItem {
   description?: string;
   partnerCredit?: PartnerCredit;
   extraLinks?: GameExtraLink[];
+  primaryDownloadLabel?: string;
+  primaryDownloadNote?: string;
 }
 
 export const RAFAEL_PARTNER_CREDIT: PartnerCredit = {
@@ -109,12 +111,20 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Mario Kart World Switch 2 60 FPS FFPKG',
     realName: 'Mario Kart World Switch 2 - 60 FPS FFPKG',
     platform: 'PS5',
-    driveUrl: 'https://vikingfile.com/f/ZnEQ8BIOpX',
+    driveUrl: 'https://vikingfile.com/f/zOPKptr7ja',
     coverUrl: '/covers/mario_kart_world.jpg',
     likes: 486,
     downloads: 940,
     developer: 'Nintendo / Switch 2 • 60 FPS FFPKG',
-    description: 'Corridas emocionantes em mundo aberto a 60 FPS FFPKG (edição Switch 2) com pistas interconectadas, novos modos e diversão em alta velocidade.',
+    description: 'Corridas emocionantes em mundo aberto a 60 FPS (edição Switch 2) com opção principal instalável diretamente no PS5 através do Debug Settings.',
+    primaryDownloadLabel: 'Opção Principal — Instalável no PS5 (Debug Settings)',
+    primaryDownloadNote: 'Instalável diretamente no PS5 através do Debug Settings.',
+    extraLinks: [
+      {
+        name: 'Opção 2 — Download Alternativo (60 FPS FFPKG)',
+        url: 'https://vikingfile.com/f/ZnEQ8BIOpX',
+      },
+    ],
   },
   {
     id: 'gta_vi',

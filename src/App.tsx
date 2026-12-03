@@ -351,6 +351,8 @@ export default function App() {
             targetDriveUrl={activeGame.driveUrl}
             partnerCredit={activeGame.partnerCredit}
             extraLinks={activeGame.extraLinks}
+            primaryDownloadLabel={activeGame.primaryDownloadLabel}
+            primaryDownloadNote={activeGame.primaryDownloadNote}
             onOpenSupport={() => setIsSupportModalOpen(true)}
           />
         );
