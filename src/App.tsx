@@ -22,6 +22,95 @@ import {
 
 export const LOGO_PATH = '/assets/aistudio/ChatGPT_Image_8_de_out._de_2026__16_49_15_9997978e.png';
 const SUPPORT_GATE_KEY = 'hg_support_prompt_seen_v1';
+const SUPPORT_GATE_TS_KEY = 'hg_support_prompt_ts_v1';
+const PENDING_DOWNLOAD_KEY = 'hg_pending_download_game_v1';
+const SUPPORT_GATE_TTL_MS = 12 * 60 * 60 * 1000;
+
+function readPendingGameId(): string | null {
+  try {
+    const hash = window.location.hash || '';
+    if (hash.startsWith('#download=')) {
+      const id = decodeURIComponent(hash.slice('#download='.length));
+      if (id) return id;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const raw =
+      sessionStorage.getItem(PENDING_DOWNLOAD_KEY) ||
+      localStorage.getItem(PENDING_DOWNLOAD_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { id?: string; expiresAt?: number };
+      if (parsed?.id && (!parsed.expiresAt || parsed.expiresAt > Date.now())) {
+        return parsed.id;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function persistUnlockedState(hashTarget?: string) {
+  try {
+    sessionStorage.setItem(SUPPORT_GATE_KEY, 'true');
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.setItem(SUPPORT_GATE_TS_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+  if (hashTarget) {
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}${hashTarget}`
+      );
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function hasValidUnlockState(): boolean {
+  try {
+    const hash = window.location.hash || '';
+    if (hash === '#loja' || hash.startsWith('#download=')) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  if (readPendingGameId()) {
+    return true;
+  }
+  try {
+    sessionStorage.removeItem('hg_site_unlocked');
+    sessionStorage.removeItem('hg_channel_subscribed_v3');
+    sessionStorage.removeItem('hg_mandatory_sub4unlock_v4');
+    if (sessionStorage.getItem(SUPPORT_GATE_KEY) === 'true') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const rawTs = localStorage.getItem(SUPPORT_GATE_TS_KEY);
+    if (rawTs) {
+      const ts = Number(rawTs);
+      if (!Number.isNaN(ts) && Date.now() - ts < SUPPORT_GATE_TTL_MS) {
+        return true;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
 
 function normalizeSearchText(value: string): string {
   return value
@@ -36,37 +125,60 @@ function normalizeSearchText(value: string): string {
 export default function App() {
   const [games, setGames] = useState<GameItem[]>(INITIAL_GAMES);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGame, setSelectedGame] = useState<GameItem | null>(null);
+  const [selectedGame, setSelectedGame] = useState<GameItem | null>(() => {
+    const pendingId = readPendingGameId();
+    if (!pendingId) return null;
+    return INITIAL_GAMES.find((g) => g.id === pendingId) || null;
+  });
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
 
-  // Exibe a tela inicial de pedido de apoio/doação uma vez por sessão antes de entrar no catálogo
-  const [isSiteUnlocked, setIsSiteUnlocked] = useState<boolean>(() => {
-    try {
-      sessionStorage.removeItem('hg_site_unlocked');
-      sessionStorage.removeItem('hg_channel_subscribed_v3');
-      sessionStorage.removeItem('hg_mandatory_sub4unlock_v4');
-      return sessionStorage.getItem(SUPPORT_GATE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // Exibe a tela inicial de pedido de apoio/doação uma vez antes de entrar no catálogo
+  // e garante que o visitante nunca volte para o início ao retornar de um anúncio
+  const [isSiteUnlocked, setIsSiteUnlocked] = useState<boolean>(() => hasValidUnlockState());
 
   // Escuta os jogos cadastrados no Firebase em tempo real
   useEffect(() => {
     testFirebaseConnection();
     const unsubscribe = subscribeGames((liveGames) => {
       setGames(liveGames);
+      const pendingId = readPendingGameId();
+      if (pendingId) {
+        const matched = liveGames.find((g) => g.id === pendingId);
+        if (matched) {
+          setIsSiteUnlocked(true);
+          setSelectedGame((prev) => (prev?.id === matched.id ? prev : matched));
+        }
+      }
     });
     return () => unsubscribe();
   }, []);
 
+  // Restaura o modal do jogo se o navegador mobile/webview recarregar ou restaurar a guia via bfcache
+  useEffect(() => {
+    const syncPendingState = () => {
+      const pendingId = readPendingGameId();
+      if (pendingId) {
+        setIsSiteUnlocked(true);
+        const matched = games.find((g) => g.id === pendingId);
+        if (matched) {
+          setSelectedGame(matched);
+        }
+      } else if (hasValidUnlockState()) {
+        setIsSiteUnlocked(true);
+      }
+    };
+
+    window.addEventListener('pageshow', syncPendingState);
+    window.addEventListener('hashchange', syncPendingState);
+    return () => {
+      window.removeEventListener('pageshow', syncPendingState);
+      window.removeEventListener('hashchange', syncPendingState);
+    };
+  }, [games]);
+
   // Quando o visitante prosseguir pela tela de apoio/doação
   const handleUnlockSite = () => {
-    try {
-      sessionStorage.setItem(SUPPORT_GATE_KEY, 'true');
-    } catch {
-      // ignore
-    }
+    persistUnlockedState('#loja');
     setIsSiteUnlocked(true);
     setIsSupportModalOpen(false);
   };
@@ -76,9 +188,39 @@ export default function App() {
     return <SiteAccessGate onUnlock={handleUnlockSite} />;
   }
 
-  // Ao clicar em qualquer jogo: abre direto o modal de download
+  // Ao clicar em qualquer jogo: salva o jogo pendente para nunca perder o modal ao voltar do anúncio
   const handleGameAction = (game: GameItem) => {
+    const payload = JSON.stringify({
+      id: game.id,
+      expiresAt: Date.now() + 30 * 60 * 1000,
+    });
+    try {
+      sessionStorage.setItem(PENDING_DOWNLOAD_KEY, payload);
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.setItem(PENDING_DOWNLOAD_KEY, payload);
+    } catch {
+      // ignore
+    }
+    persistUnlockedState(`#download=${encodeURIComponent(game.id)}`);
     setSelectedGame(game);
+  };
+
+  const handleCloseDownloadModal = () => {
+    try {
+      sessionStorage.removeItem(PENDING_DOWNLOAD_KEY);
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.removeItem(PENDING_DOWNLOAD_KEY);
+    } catch {
+      // ignore
+    }
+    persistUnlockedState('#loja');
+    setSelectedGame(null);
   };
 
   const normalizedQuery = normalizeSearchText(searchQuery);
@@ -345,7 +487,7 @@ export default function App() {
           <DownloadModal
             key={activeGame.id}
             isOpen={!!selectedGame}
-            onClose={() => setSelectedGame(null)}
+            onClose={handleCloseDownloadModal}
             targetGameName={activeGame.realName}
             targetGameId={activeGame.id}
             targetDriveUrl={activeGame.driveUrl}

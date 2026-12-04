@@ -33,10 +33,12 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
   const partnerCredit = game.partnerCredit || (isPartnerGame ? RAFAEL_PARTNER_CREDIT : undefined);
 
   // O link <a> abre SOMENTE 1 página extra com o link de afiliado da vez em nova aba,
-  // avança a fila para o próximo link e abre imediatamente a janela de download do jogo
+  // registra/abre imediatamente a janela de download do jogo e atualiza o próximo link aleatório logo em seguida
   const handleDownloadTrigger = () => {
-    advanceAffiliateLink();
     onDownload(game);
+    setTimeout(() => {
+      advanceAffiliateLink();
+    }, 150);
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

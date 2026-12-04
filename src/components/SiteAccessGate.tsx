@@ -111,11 +111,7 @@ export const SiteAccessGate: React.FC<SiteAccessGateProps> = ({ onUnlock }) => {
                 href={PIX_5_REAIS_LINK}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => {
-                  setTimeout(() => {
-                    onUnlock();
-                  }, 50);
-                }}
+                onClick={onUnlock}
                 className="py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 hover:brightness-110 active:scale-95 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-cyan-400/25 cursor-pointer"
               >
                 <ExternalLink className="w-4 h-4" />
@@ -127,11 +123,7 @@ export const SiteAccessGate: React.FC<SiteAccessGateProps> = ({ onUnlock }) => {
                 href={PIX_OUTRO_VALOR_LINK}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => {
-                  setTimeout(() => {
-                    onUnlock();
-                  }, 50);
-                }}
+                onClick={onUnlock}
                 className="py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-purple-600/30 cursor-pointer"
               >
                 <Heart className="w-4 h-4" />

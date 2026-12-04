@@ -1,6 +1,8 @@
 import { initializeApp, getApps } from 'firebase/app';
 import {
   getFirestore,
+  initializeFirestore,
+  setLogLevel,
   doc,
   collection,
   onSnapshot,
@@ -13,14 +15,34 @@ import {
   limit,
   addDoc,
   serverTimestamp,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase App
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
 
-// Initialize Firestore
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
+// Evita spam de erros internos do SDK em oscilações momentâneas de rede/offline
+setLogLevel('silent');
+
+const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+
+// Initialize Firestore com long-polling para evitar falhas de WebChannel em proxies/iframes/redes móveis
+function createFirestoreInstance(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+      },
+      databaseId
+    );
+  } catch {
+    return getFirestore(app, databaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
 
 // Circuit breaker para evitar loops de backoff quando a cota diária gratuita de escrita do Firestore for atingida
 let isWriteQuotaExceeded = false;
@@ -40,8 +62,11 @@ function handleWriteError(err: unknown, context: string): boolean {
   return false;
 }
 
-// Initial connection test
+// Initial connection test (respeita estado offline do navegador)
 export async function testFirebaseConnection(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
@@ -95,6 +120,18 @@ export interface SupporterMessageItem {
 }
 
 export const INITIAL_GAMES: GameItem[] = [
+  {
+    id: 'download_manager',
+    title: 'Download Manager Payload PS5 ELF',
+    realName: 'Download Manager',
+    platform: 'PS5',
+    driveUrl: 'https://github.com/jpemendonca/PS5-Download-Manager/releases/latest/download/PS5-Download-Manager.elf',
+    coverUrl: '/covers/download_manager.jpg',
+    likes: 290,
+    downloads: 540,
+    developer: 'Payload PS5 (.elf)',
+    description: 'Payload Download Manager para PlayStation 5 em formato .elf para gerenciar e baixar arquivos diretamente no console.',
+  },
   {
     id: 'pack_lojas_ps5',
     title: 'PACK LOJAS PS5 - ATUALIZADO',
