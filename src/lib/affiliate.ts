@@ -1,19 +1,30 @@
-// Gerenciador de Rotação de Links de Afiliado (Mercado Livre)
-// Substitui a lista anterior pelos 5 links fornecidos, mantendo o padrão de 1 página extra por clique
+// Gerenciador Aleatório de Links de Afiliado (Mercado Livre)
+// Exibe somente 1 link aleatório por clique de download, evitando repetir o mesmo imediatamente
 
 export const AFFILIATE_LINKS: string[] = [
-  'https://meli.la/2SMYU1C',
-  'https://meli.la/157kRDu',
-  'https://meli.la/2TKrt37',
-  'https://meli.la/19uGpgV',
-  'https://meli.la/2FHVSb8',
+  'https://meli.la/1c4RCcZ',
+  'https://meli.la/31TmwNN',
+  'https://meli.la/21DaS3d',
+  'https://meli.la/1F4VMFq',
+  'https://meli.la/2JhDFA2',
 ];
 
 export const MELI_AFFILIATE_LINKS = AFFILIATE_LINKS;
 
-const STORAGE_KEY = 'hg_affiliate_rotation_index_v3';
-let inMemoryIndex = 0;
+const STORAGE_KEY = 'hg_affiliate_random_index_v4';
 const listeners = new Set<() => void>();
+
+function pickRandomIndex(excludeIndex?: number): number {
+  const total = AFFILIATE_LINKS.length;
+  if (total <= 1) return 0;
+  let next = Math.floor(Math.random() * total);
+  if (excludeIndex !== undefined && next === excludeIndex) {
+    next = (next + 1 + Math.floor(Math.random() * (total - 1))) % total;
+  }
+  return next;
+}
+
+let inMemoryIndex = pickRandomIndex();
 
 function readIndex(): number {
   try {
@@ -43,7 +54,7 @@ function writeIndex(nextIndex: number): void {
 }
 
 /**
- * Inscreve componentes para atualizar o link atual quando a fila avançar
+ * Inscreve componentes para atualizar o link atual quando um novo link aleatório for sorteado
  */
 export function subscribeAffiliateIndex(listener: () => void): () => void {
   listeners.add(listener);
@@ -53,7 +64,7 @@ export function subscribeAffiliateIndex(listener: () => void): () => void {
 }
 
 /**
- * Consulta o link de afiliado atual da rotação sem avançar o ponteiro
+ * Consulta o link de afiliado atual sem sortear o próximo
  */
 export function getCurrentAffiliateLink(): string {
   const index = readIndex();
@@ -61,11 +72,11 @@ export function getCurrentAffiliateLink(): string {
 }
 
 /**
- * Retorna o link atual e avança o ponteiro sequencialmente para o próximo link da fila
+ * Retorna o link atual e sorteia aleatoriamente um novo link diferente para o próximo clique
  */
 export function advanceAffiliateLink(): string {
   const currentIndex = readIndex();
   const currentUrl = AFFILIATE_LINKS[currentIndex];
-  writeIndex(currentIndex + 1);
+  writeIndex(pickRandomIndex(currentIndex));
   return currentUrl;
 }
