@@ -133,6 +133,18 @@ export const INITIAL_GAMES: GameItem[] = [
     description: 'Payload Download Manager para PlayStation 5 em formato .elf para gerenciar e baixar arquivos diretamente no console.',
   },
   {
+    id: 'dantes_inferno',
+    title: "Dante's Inferno Dantes Inferno PS3 PS5",
+    realName: "Dante's Inferno (PS3 => PS5)",
+    platform: 'PS5',
+    driveUrl: 'https://vik1ngf1le.online/f/QrzNC0bN2H',
+    coverUrl: '/covers/dantes_inferno.jpg',
+    likes: 342,
+    downloads: 625,
+    developer: 'Visceral Games / EA • PS3 => PS5',
+    description: 'Atravesse os Nove Círculos do Inferno com Dante armado com a Foice da Morte nesta clássica aventura de ação Hack and Slash convertida de PS3 para PS5.',
+  },
+  {
     id: 'pack_lojas_ps5',
     title: 'PACK LOJAS PS5 - ATUALIZADO',
     realName: 'PACK LOJAS PS5 - ATUALIZADO',
