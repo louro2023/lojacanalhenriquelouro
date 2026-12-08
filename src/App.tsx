@@ -13,7 +13,6 @@ import {
   Search,
   X,
   ArrowRight,
-  Lock,
 } from 'lucide-react';
 import {
   GameItem,
@@ -228,20 +227,6 @@ export default function App() {
     }).length;
   }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
 
-  const openAdminView = () => {
-    try {
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${window.location.search}#admin`
-      );
-    } catch {
-      // ignore
-    }
-    setIsAdminView(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const exitAdminView = () => {
     persistUnlockedState('#loja');
     setIsAdminView(false);
@@ -371,27 +356,10 @@ export default function App() {
             >
               Telegram
             </a>
-            <button
-              type="button"
-              onClick={openAdminView}
-              className="whitespace-nowrap shrink-0 py-1 text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Lock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>Admin</span>
-            </button>
           </nav>
 
-          {/* Zone 3: Mobile Admin + Primary CTA */}
-          <div className="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={openAdminView}
-              aria-label="Abrir Área Administrativa"
-              className="md:hidden px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-semibold text-xs transition-all inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Lock className="w-3 h-3 text-sky-400 shrink-0" />
-              <span>Admin</span>
-            </button>
+          {/* Zone 3: Primary CTA */}
+          <div className="shrink-0">
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
@@ -659,24 +627,13 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>PlayStation 5</span>
           </div>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={openAdminView}
-              className="text-slate-400 hover:text-white font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Lock className="w-3.5 h-3.5 text-sky-400" />
-              <span>Área Administrativa</span>
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setIsSupportModalOpen(true)}
-              className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer transition-colors"
-            >
-              Apoiar o Canal via PIX (R$ 5)
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsSupportModalOpen(true)}
+            className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer transition-colors"
+          >
+            Apoiar o Canal via PIX (R$ 5)
+          </button>
         </div>
       </footer>
 
