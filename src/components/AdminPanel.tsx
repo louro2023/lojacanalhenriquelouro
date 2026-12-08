@@ -77,6 +77,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   const [authStatusLoading, setAuthStatusLoading] = useState(true);
   const [authStatusError, setAuthStatusError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [storageWritable, setStorageWritable] = useState(true);
+  const [serverPlatform, setServerPlatform] = useState<'node' | 'vercel'>('node');
 
   // Login / First-run setup form
   const [loginUser, setLoginUser] = useState('admin');
@@ -170,9 +172,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   const checkAdminStatus = async () => {
     setAuthStatusLoading(true);
     setAuthStatusError(null);
-    const result = await safeFetchJson<{ needsSetup?: boolean; error?: string }>(
-      '/api/admin/status'
-    );
+    const result = await safeFetchJson<{
+      needsSetup?: boolean;
+      storageWritable?: boolean;
+      platform?: string;
+      error?: string;
+    }>('/api/admin/status');
     if (!result.ok || !result.data) {
       setAuthStatusError(
         result.errorText || 'Não foi possível verificar o servidor de autenticação.'
@@ -181,6 +186,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       return;
     }
     setNeedsSetup(result.data.needsSetup === true);
+    setStorageWritable(result.data.storageWritable !== false);
+    setServerPlatform(result.data.platform === 'vercel' ? 'vercel' : 'node');
     setAuthStatusLoading(false);
   };
 
@@ -525,11 +532,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             {needsSetup ? 'Ativar Acesso Administrativo' : 'Área do Administrador'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1.5 mb-6 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-400 mt-1.5 mb-5 leading-relaxed">
             {needsSetup
               ? 'Defina o usuário e a senha de acesso administrativo na primeira execução para proteger o painel da loja.'
               : 'Entre com suas credenciais administrativas para gerenciar jogos, capas, informações e links de download.'}
           </p>
+
+          {needsSetup && serverPlatform === 'vercel' && !authStatusLoading && !authStatusError && (
+            <div className="p-3 mb-4 rounded-xl bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs leading-relaxed">
+              Na Vercel, adicione <strong className="text-white">ADMIN_USERNAME</strong> e{' '}
+              <strong className="text-white">ADMIN_PASSWORD</strong> em{' '}
+              <strong className="text-white">Settings → Environment Variables</strong> e faça um{' '}
+              <strong className="text-white">Redeploy</strong> para manter o login fixo em todas as funções.
+            </div>
+          )}
 
           {authStatusLoading ? (
             <div className="py-8 text-center text-xs text-slate-400">
@@ -960,24 +976,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
                   <label className="text-xs font-semibold text-white block">
                     Imagem da Capa *
                   </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleCoverUpload}
-                      className="hidden"
-                      id="admin-cover-upload"
-                    />
-                    <label
-                      htmlFor="admin-cover-upload"
-                      className="px-3.5 py-2 rounded-lg bg-[#0070d1] hover:bg-[#1a82dc] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingCover ? 'Enviando...' : 'Enviar Imagem do Dispositivo'}</span>
-                    </label>
-                    <span className="text-[11px] text-slate-400">JPG, PNG ou WEBP (até 5 MB)</span>
-                  </div>
+                  {storageWritable ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleCoverUpload}
+                        className="hidden"
+                        id="admin-cover-upload"
+                      />
+                      <label
+                        htmlFor="admin-cover-upload"
+                        className="px-3.5 py-2 rounded-lg bg-[#0070d1] hover:bg-[#1a82dc] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingCover ? 'Enviando...' : 'Enviar Imagem do Dispositivo'}</span>
+                      </label>
+                      <span className="text-[11px] text-slate-400">JPG, PNG ou WEBP (até 5 MB)</span>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-400">
+                      Na hospedagem Vercel, cole abaixo a URL pública da imagem de capa (ex: Imgur, Postimages ou <code className="text-slate-200">/covers/...</code>).
+                    </p>
+                  )}
 
                   <input
                     type="text"
@@ -985,7 +1007,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
                     onChange={(e) =>
                       setFormState((prev) => ({ ...prev, coverUrl: e.target.value }))
                     }
-                    placeholder="Ou cole a URL da imagem (ex: https://... ou /covers/...)"
+                    placeholder="Cole a URL da imagem (ex: https://... ou /covers/...)"
                     className="w-full h-10 px-3 rounded-lg bg-[#121722] border border-white/10 focus:border-[#0070d1] focus:outline-none text-xs text-white placeholder:text-slate-500"
                   />
                 </div>

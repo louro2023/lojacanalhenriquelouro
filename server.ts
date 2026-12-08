@@ -5,158 +5,33 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
+import {
+  getAdminAuthStatus,
+  setupInitialAdmin,
+  loginAdmin,
+  verifyBearerHeader,
+  detectImageExtension,
+} from './api/_lib/adminAuth.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// Ephemeral fallback signing key when SESSION_SECRET is unset (never stored in files)
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
-
-interface ClaimedAdminRecord {
-  username: string;
-  salt: string;
-  hashHex: string;
-}
-
-// One-time first-run admin credential claim when env secret is unset
-let claimedAdmin: ClaimedAdminRecord | null = null;
-
 const UPLOADS_ROOT = path.resolve(process.cwd(), 'public', 'uploads');
 const COVERS_UPLOAD_DIR = path.resolve(UPLOADS_ROOT, 'covers');
 fs.mkdirSync(COVERS_UPLOAD_DIR, { recursive: true });
-
-function sha256Digest(value: string): Buffer {
-  return crypto.createHash('sha256').update(value, 'utf8').digest();
-}
-
-function timingSafeStringEqual(a: string, b: string): boolean {
-  return crypto.timingSafeEqual(sha256Digest(a), sha256Digest(b));
-}
-
-function getEnvAdminCredentials(): { username: string; password: string } | null {
-  const password = (process.env.ADMIN_PASSWORD || '').trim();
-  if (!password) return null;
-  const username = (process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
-  return { username, password };
-}
-
-function hashPasswordScrypt(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-function verifyClaimedPassword(password: string, record: ClaimedAdminRecord): boolean {
-  const candidateHex = hashPasswordScrypt(password, record.salt);
-  const candidateBuf = Buffer.from(candidateHex, 'hex');
-  const storedBuf = Buffer.from(record.hashHex, 'hex');
-  if (candidateBuf.length !== storedBuf.length) return false;
-  return crypto.timingSafeEqual(candidateBuf, storedBuf);
-}
-
-interface SessionPayload {
-  sub: string;
-  role: 'admin';
-  iat: number;
-  exp: number;
-}
-
-function signAdminToken(username: string): string {
-  const now = Date.now();
-  const payload: SessionPayload = {
-    sub: username,
-    role: 'admin',
-    iat: now,
-    exp: now + SESSION_TTL_MS,
-  };
-  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(payloadB64)
-    .digest('base64url');
-  return `${payloadB64}.${sig}`;
-}
-
-function verifyAdminToken(token: string): SessionPayload | null {
-  const parts = token.split('.');
-  if (parts.length !== 2) return null;
-  const [payloadB64, providedSig] = parts;
-  if (!payloadB64 || !providedSig) return null;
-
-  const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
-    .update(payloadB64)
-    .digest('base64url');
-
-  if (!timingSafeStringEqual(providedSig, expectedSig)) return null;
-
-  try {
-    const decoded = JSON.parse(
-      Buffer.from(payloadB64, 'base64url').toString('utf8')
-    ) as Partial<SessionPayload>;
-    if (
-      decoded.role !== 'admin' ||
-      typeof decoded.sub !== 'string' ||
-      typeof decoded.exp !== 'number' ||
-      decoded.exp <= Date.now()
-    ) {
-      return null;
-    }
-    return decoded as SessionPayload;
-  } catch {
-    return null;
-  }
-}
 
 interface AuthenticatedRequest extends Request {
   adminUser?: string;
 }
 
 function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Autenticação administrativa necessária.' });
+  const check = verifyBearerHeader(req.headers.authorization);
+  if (!check.ok) {
+    res.status(401).json({ error: check.error || 'Autenticação administrativa necessária.' });
     return;
   }
-  const token = authHeader.slice('Bearer '.length).trim();
-  const verified = verifyAdminToken(token);
-  if (!verified) {
-    res.status(401).json({ error: 'Sessão administrativa inválida ou expirada.' });
-    return;
-  }
-  req.adminUser = verified.sub;
+  req.adminUser = check.username;
   next();
-}
-
-function detectImageExtension(buffer: Buffer, mimeType: string): 'jpg' | 'png' | 'webp' | null {
-  if (buffer.length < 12) return null;
-  // JPEG magic: FF D8 FF
-  if (
-    mimeType === 'image/jpeg' &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff
-  ) {
-    return 'jpg';
-  }
-  // PNG magic: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    mimeType === 'image/png' &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47
-  ) {
-    return 'png';
-  }
-  // WEBP magic: RIFF....WEBP
-  if (
-    mimeType === 'image/webp' &&
-    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return 'webp';
-  }
-  return null;
 }
 
 async function startServer() {
@@ -176,84 +51,19 @@ async function startServer() {
 
   // Admin auth status (checks if configured via env or first-run setup needed)
   app.get('/api/admin/status', (_req: Request, res: Response) => {
-    const envCreds = getEnvAdminCredentials();
-    res.json({
-      configuredViaEnv: !!envCreds,
-      needsSetup: !envCreds && !claimedAdmin,
-    });
+    res.json(getAdminAuthStatus());
   });
 
   // One-time first-run admin setup when process.env.ADMIN_PASSWORD is unset
   app.post('/api/admin/setup', express.json({ limit: '64kb' }), (req: Request, res: Response) => {
-    if (getEnvAdminCredentials() || claimedAdmin) {
-      res.status(409).json({ error: 'O acesso administrativo já foi configurado.' });
-      return;
-    }
-
-    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(username)) {
-      res.status(400).json({ error: 'Usuário inválido. Use de 3 a 32 caracteres alfanuméricos.' });
-      return;
-    }
-    if (password.length < 6 || password.length > 128) {
-      res.status(400).json({ error: 'A senha deve ter entre 6 e 128 caracteres.' });
-      return;
-    }
-
-    const salt = crypto.randomBytes(16).toString('hex');
-    const hashHex = hashPasswordScrypt(password, salt);
-    claimedAdmin = { username, salt, hashHex };
-
-    const token = signAdminToken(username);
-    res.status(201).json({
-      token,
-      username,
-      expiresInMs: SESSION_TTL_MS,
-    });
+    const result = setupInitialAdmin(req.body?.username, req.body?.password);
+    res.status(result.status).json(result.body);
   });
 
   // Admin login
   app.post('/api/admin/login', express.json({ limit: '64kb' }), (req: Request, res: Response) => {
-    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-    if (!username || !password) {
-      res.status(400).json({ error: 'Informe usuário e senha.' });
-      return;
-    }
-
-    const envCreds = getEnvAdminCredentials();
-    if (envCreds) {
-      const userMatch = timingSafeStringEqual(username, envCreds.username);
-      const passMatch = timingSafeStringEqual(password, envCreds.password);
-      if (!userMatch || !passMatch) {
-        res.status(401).json({ error: 'Usuário ou senha inválidos.' });
-        return;
-      }
-      const token = signAdminToken(envCreds.username);
-      res.json({ token, username: envCreds.username, expiresInMs: SESSION_TTL_MS });
-      return;
-    }
-
-    if (!claimedAdmin) {
-      res.status(409).json({
-        error: 'Administrador ainda não configurado. Defina o acesso inicial.',
-        needsSetup: true,
-      });
-      return;
-    }
-
-    const userMatch = timingSafeStringEqual(username, claimedAdmin.username);
-    const passMatch = verifyClaimedPassword(password, claimedAdmin);
-    if (!userMatch || !passMatch) {
-      res.status(401).json({ error: 'Usuário ou senha inválidos.' });
-      return;
-    }
-
-    const token = signAdminToken(claimedAdmin.username);
-    res.json({ token, username: claimedAdmin.username, expiresInMs: SESSION_TTL_MS });
+    const result = loginAdmin(req.body?.username, req.body?.password);
+    res.status(result.status).json(result.body);
   });
 
   // Verify active Bearer session
