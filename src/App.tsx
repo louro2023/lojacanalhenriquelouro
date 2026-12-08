@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { GameCard } from './components/GameCard';
 import { DownloadModal } from './components/DownloadModal';
 import { SupportModal } from './components/SupportModal';
@@ -7,11 +7,11 @@ import { SiteAccessGate } from './components/SiteAccessGate';
 import { TelegramPromoBanner, TELEGRAM_GROUP_URL } from './components/TelegramPromoBanner';
 import {
   Gamepad2,
-  Sparkles,
+  Wrench,
   Heart,
-  Send,
   Search,
   X,
+  ArrowRight,
 } from 'lucide-react';
 import {
   GameItem,
@@ -21,10 +21,13 @@ import {
 } from './lib/firebase';
 
 export const LOGO_PATH = '/assets/aistudio/ChatGPT_Image_8_de_out._de_2026__16_49_15_9997978e.png';
+const HERO_IMAGE_PATH = '/covers/ps_store_hero.jpg';
 const SUPPORT_GATE_KEY = 'hg_support_prompt_seen_v1';
 const SUPPORT_GATE_TS_KEY = 'hg_support_prompt_ts_v1';
 const PENDING_DOWNLOAD_KEY = 'hg_pending_download_game_v1';
 const SUPPORT_GATE_TTL_MS = 12 * 60 * 60 * 1000;
+
+type StoreTab = 'games' | 'homebrew';
 
 function readPendingGameId(): string | null {
   try {
@@ -98,17 +101,6 @@ function hasValidUnlockState(): boolean {
   } catch {
     // ignore
   }
-  try {
-    const rawTs = localStorage.getItem(SUPPORT_GATE_TS_KEY);
-    if (rawTs) {
-      const ts = Number(rawTs);
-      if (!Number.isNaN(ts) && Date.now() - ts < SUPPORT_GATE_TTL_MS) {
-        return true;
-      }
-    }
-  } catch {
-    // ignore
-  }
   return false;
 }
 
@@ -130,13 +122,14 @@ export default function App() {
     if (!pendingId) return null;
     return INITIAL_GAMES.find((g) => g.id === pendingId) || null;
   });
+  const [activeTab, setActiveTab] = useState<StoreTab>(() => {
+    const pendingId = readPendingGameId();
+    const pendingItem = pendingId ? INITIAL_GAMES.find((g) => g.id === pendingId) : null;
+    return pendingItem?.category === 'homebrew' ? 'homebrew' : 'games';
+  });
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-
-  // Exibe a tela inicial de pedido de apoio/doação uma vez antes de entrar no catálogo
-  // e garante que o visitante nunca volte para o início ao retornar de um anúncio
   const [isSiteUnlocked, setIsSiteUnlocked] = useState<boolean>(() => hasValidUnlockState());
 
-  // Escuta os jogos cadastrados no Firebase em tempo real
   useEffect(() => {
     testFirebaseConnection();
     const unsubscribe = subscribeGames((liveGames) => {
@@ -146,6 +139,9 @@ export default function App() {
         const matched = liveGames.find((g) => g.id === pendingId);
         if (matched) {
           setIsSiteUnlocked(true);
+          if (matched.category === 'homebrew') {
+            setActiveTab('homebrew');
+          }
           setSelectedGame((prev) => (prev?.id === matched.id ? prev : matched));
         }
       }
@@ -153,7 +149,7 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Restaura o modal do jogo se o navegador mobile/webview recarregar ou restaurar a guia via bfcache
+  // Restaura o modal do item se o navegador mobile/webview recarregar ou restaurar a guia via bfcache
   useEffect(() => {
     const syncPendingState = () => {
       const pendingId = readPendingGameId();
@@ -161,6 +157,9 @@ export default function App() {
         setIsSiteUnlocked(true);
         const matched = games.find((g) => g.id === pendingId);
         if (matched) {
+          if (matched.category === 'homebrew') {
+            setActiveTab('homebrew');
+          }
           setSelectedGame(matched);
         }
       } else if (hasValidUnlockState()) {
@@ -176,19 +175,50 @@ export default function App() {
     };
   }, [games]);
 
-  // Quando o visitante prosseguir pela tela de apoio/doação
+  const gameCatalog = useMemo(
+    () => games.filter((item) => item.category !== 'homebrew'),
+    [games]
+  );
+
+  const homebrewCatalog = useMemo(
+    () => games.filter((item) => item.category === 'homebrew'),
+    [games]
+  );
+
+  const normalizedQuery = normalizeSearchText(searchQuery);
+
+  const filteredGames = useMemo(() => {
+    const baseList = activeTab === 'homebrew' ? homebrewCatalog : gameCatalog;
+    if (!normalizedQuery) return baseList;
+    return baseList.filter((item) => {
+      const searchable = normalizeSearchText(
+        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''}`
+      );
+      return searchable.includes(normalizedQuery);
+    });
+  }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
+
+  const otherTabMatchCount = useMemo(() => {
+    if (!normalizedQuery) return 0;
+    const otherList = activeTab === 'homebrew' ? gameCatalog : homebrewCatalog;
+    return otherList.filter((item) => {
+      const searchable = normalizeSearchText(
+        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''}`
+      );
+      return searchable.includes(normalizedQuery);
+    }).length;
+  }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
+
   const handleUnlockSite = () => {
     persistUnlockedState('#loja');
     setIsSiteUnlocked(true);
     setIsSupportModalOpen(false);
   };
 
-  // Exibe a tela de pedido de apoio/doação antes de liberar o catálogo
   if (!isSiteUnlocked) {
     return <SiteAccessGate onUnlock={handleUnlockSite} />;
   }
 
-  // Ao clicar em qualquer jogo: salva o jogo pendente para nunca perder o modal ao voltar do anúncio
   const handleGameAction = (game: GameItem) => {
     const payload = JSON.stringify({
       id: game.id,
@@ -223,159 +253,219 @@ export default function App() {
     setSelectedGame(null);
   };
 
-  const normalizedQuery = normalizeSearchText(searchQuery);
-  const filteredGames = normalizedQuery
-    ? games.filter((game) => {
-        const searchable = normalizeSearchText(
-          `${game.realName} ${game.title} ${game.platform || ''}`
-        );
-        return searchable.includes(normalizedQuery);
-      })
-    : games;
+  const switchTabAndScroll = (tab: StoreTab) => {
+    setActiveTab(tab);
+    const catalogEl = document.getElementById('store-catalog');
+    if (catalogEl) {
+      catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#050811] text-slate-100 flex flex-col font-sans selection:bg-cyan-400 selection:text-black">
-      
-      {/* Top Header */}
-      <header className="w-full border-b border-cyan-500/20 bg-[#070c18]/90 backdrop-blur-md sticky top-0 z-30 shadow-[0_4px_25px_rgba(0,0,0,0.6)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          
-          {/* Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <div className="relative group shrink-0">
-              <div className="absolute -inset-1 rounded-full bg-cyan-400 opacity-60 blur-sm group-hover:opacity-100 transition-opacity" />
-              <img
-                src={LOGO_PATH}
-                alt="Logo Canal Henrique Louro"
-                className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 border-cyan-400 shadow-[0_0_15px_rgba(0,210,255,0.6)] object-cover shrink-0 hover:scale-105 transition-transform"
-              />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs sm:text-sm md:text-base font-black tracking-tight text-white uppercase font-sans leading-tight whitespace-nowrap">
-                LOJA DE JOGOS CANAL <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500">HENRIQUE LOURO</span>
-              </span>
-            </div>
-
-            {/* PS5 Brand Pill */}
-            <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full bg-white text-black font-black text-[10px] tracking-tight uppercase shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.4)]">
-              PS5™
+    <div className="min-h-screen bg-[#0a0d14] text-slate-100 flex flex-col">
+      {/* PlayStation Store Top Bar (3-Zone Contract) */}
+      <header className="w-full h-16 border-b border-white/10 bg-[#0a0d14]/95 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-6">
+          {/* Zone 1: Single-line Brand */}
+          <a
+            href="#loja"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('games');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-3 whitespace-nowrap shrink-0 group"
+          >
+            <img
+              src={LOGO_PATH}
+              alt="Logo Canal Henrique Louro"
+              className="w-9 h-9 rounded-full border border-white/20 object-cover shrink-0"
+            />
+            <span className="text-sm sm:text-base font-bold tracking-tight text-white">
+              Henrique Louro Store
             </span>
-          </div>
+          </a>
 
-          {/* Controls & Support Trigger */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Botão Grupo VIP Telegram */}
+          {/* Zone 2: Clean Single-Line Nav Links */}
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => switchTabAndScroll('games')}
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                activeTab === 'games'
+                  ? 'text-white border-[#0070d1]'
+                  : 'text-slate-400 border-transparent hover:text-white'
+              }`}
+            >
+              Jogos PS5
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTabAndScroll('homebrew')}
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                activeTab === 'homebrew'
+                  ? 'text-white border-[#0070d1]'
+                  : 'text-slate-400 border-transparent hover:text-white'
+              }`}
+            >
+              Homebrew e Payloads
+              <span className="hidden xl:inline text-slate-400 font-normal">
+                {' '}
+                (arquivos mostrados nos vídeos)
+              </span>
+            </button>
+            <a
+              href="#peca-seu-game"
+              className="whitespace-nowrap shrink-0 py-1 text-slate-400 hover:text-white transition-colors"
+            >
+              Pedir Jogo
+            </a>
             <a
               href={TELEGRAM_GROUP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-9 px-3 sm:px-3.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 text-sky-200 hover:text-white border border-sky-400/30 hover:border-sky-400/50 text-xs font-semibold tracking-wide shadow-[0_0_15px_rgba(14,165,233,0.15)] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="whitespace-nowrap shrink-0 py-1 text-slate-400 hover:text-white transition-colors"
             >
-              <Send className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span className="hidden sm:inline">Grupo Telegram (Ofertas)</span>
-              <span className="sm:hidden">Telegram</span>
+              Telegram
             </a>
+          </nav>
 
-            {/* Botão de Apoiar o Projeto (PIX) */}
+          {/* Zone 3: 1 Primary CTA */}
+          <div className="shrink-0">
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
-              className="h-9 px-3.5 sm:px-4 rounded-full bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(0,210,255,0.35)] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Heart className="w-3.5 h-3.5 fill-white text-white shrink-0" />
-              <span className="hidden sm:inline">Apoiar Canal (PIX)</span>
-              <span className="sm:hidden">Apoiar (PIX)</span>
+              <Heart className="w-3.5 h-3.5 fill-white shrink-0" />
+              <span>Apoiar (PIX)</span>
             </button>
           </div>
-
         </div>
       </header>
 
-      {/* Notice Banner */}
-      <div className="w-full bg-gradient-to-r from-slate-950 via-cyan-950/40 to-slate-950 border-b border-cyan-500/15 px-4 py-2.5">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-300">
-          <div className="flex items-center gap-2 justify-center sm:justify-start">
-            <Sparkles className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse" />
-            <span>
-              Catálogo de jogos liberado! Aproveite os lançamentos testados e funcionando no PS5.
-            </span>
-          </div>
+      {/* Main Storefront */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {/* PlayStation Store Spotlight Hero */}
+        <section
+          aria-label="Destaque da Loja"
+          className="relative w-full rounded-2xl overflow-hidden bg-[#121722] border border-white/10 mb-8 min-h-[240px] sm:min-h-[280px] flex items-center"
+        >
+          <img
+            src={HERO_IMAGE_PATH}
+            alt="PlayStation 5 e controle DualSense na vitrine da loja"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0d14] via-[#0a0d14]/90 to-[#0a0d14]/25 pointer-events-none" />
 
-          <button
-            type="button"
-            onClick={() => setIsSupportModalOpen(true)}
-            className="text-cyan-400 hover:text-cyan-300 hover:underline font-bold text-xs cursor-pointer shrink-0"
-          >
-            Apoiar o Canal (R$ 5) →
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-12 relative overflow-hidden">
-        
-        {/* Ambient Glows */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[600px] bg-gradient-to-tr from-cyan-500/20 via-blue-600/20 to-indigo-600/10 rounded-full blur-[160px] pointer-events-none" />
-
-        <div className="w-full max-w-6xl flex flex-col items-center text-center relative z-10">
-          
-          {/* Logo Showcase Header Banner */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mb-8 p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#0c1427]/90 via-[#0a1122]/95 to-[#070c18]/90 border border-cyan-500/35 shadow-[0_10px_40px_rgba(0,0,0,0.8),0_0_30px_rgba(0,210,255,0.18)] max-w-2xl w-full">
-            <div className="relative group">
-              <div className="absolute -inset-1 rounded-full bg-cyan-400 opacity-60 blur-sm group-hover:opacity-100 transition-opacity" />
-              <img
-                src={LOGO_PATH}
-                alt="Canal Henrique Louro Logo Oficial"
-                className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-cyan-400 shadow-[0_0_25px_rgba(0,210,255,0.65)] object-cover shrink-0"
-              />
-            </div>
-            <div className="text-center sm:text-left">
-              <div className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-black uppercase tracking-wider text-cyan-300 mb-1">
-                Canal Henrique Louro • Catálogo PS5
-              </div>
-              <h2 className="text-base sm:text-lg font-black text-white uppercase tracking-tight font-sans">
-                Jogos Testados &amp; Prontos para PS5
-              </h2>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Acesse os melhores jogos testados com suporte direto do Canal Henrique Louro!
-              </p>
+          <div className="relative z-10 p-6 sm:p-10 max-w-2xl">
+            <p className="text-xs font-medium text-sky-400 mb-2">
+              PlayStation 5 · Canal Henrique Louro
+            </p>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight text-balance">
+              Catálogo oficial de jogos e utilitários para PS5
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed max-w-xl">
+              Explore lançamentos verificados, pacotes atualizados, payloads e ferramentas organizadas em uma vitrine inspirada na PlayStation Store.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 mt-5">
+              <button
+                type="button"
+                onClick={() => switchTabAndScroll('games')}
+                className="px-5 py-2.5 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Explorar Jogos ({gameCatalog.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTabAndScroll('homebrew')}
+                className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Homebrew e Payloads (arquivos mostrados nos vídeos) ({homebrewCatalog.length})
+                </span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
             </div>
           </div>
+        </section>
 
-          {/* Tag & Section Header */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-xs font-semibold mb-4 text-cyan-200 shadow-[0_0_15px_rgba(0,210,255,0.15)]">
-            <Gamepad2 className="w-4 h-4 text-cyan-400" />
-            <span>LOJA DE JOGOS CANAL HENRIQUE LOURO</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="text-white font-bold">PlayStation 5</span>
-          </div>
+        {/* Storefront Category Tabs & Search Toolbar */}
+        <section
+          id="store-catalog"
+          aria-label="Navegação e busca no catálogo"
+          className="mb-7 space-y-4 scroll-mt-20"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* Segmented Store Tabs */}
+            <div
+              role="tablist"
+              aria-label="Categorias da loja"
+              className="inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[#121722] border border-white/10 self-start overflow-x-auto max-w-full"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'games'}
+                onClick={() => setActiveTab('games')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  activeTab === 'games'
+                    ? 'bg-[#0070d1] text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                <span>Jogos PS5</span>
+                <span
+                  className={`text-xs ${
+                    activeTab === 'games' ? 'text-sky-100' : 'text-slate-500'
+                  }`}
+                >
+                  {gameCatalog.length}
+                </span>
+              </button>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight font-sans drop-shadow-sm mb-3">
-            Jogos <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500">PS5</span> Disponíveis
-          </h1>
-          
-          <p className="text-xs sm:text-sm text-slate-300 max-w-xl mb-8 leading-relaxed">
-            Confira abaixo os lançamentos disponíveis no catálogo da <strong>LOJA DE JOGOS CANAL HENRIQUE LOURO</strong>. Clique no jogo desejado para iniciar o download oficial.
-          </p>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'homebrew'}
+                onClick={() => setActiveTab('homebrew')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  activeTab === 'homebrew'
+                    ? 'bg-[#0070d1] text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Wrench className="w-4 h-4 shrink-0" />
+                <span>Homebrew e Payloads (arquivos mostrados nos vídeos)</span>
+                <span
+                  className={`text-xs ${
+                    activeTab === 'homebrew' ? 'text-sky-100' : 'text-slate-500'
+                  }`}
+                >
+                  {homebrewCatalog.length}
+                </span>
+              </button>
+            </div>
 
-          {/* BANNER OFERTAS & ACESSÓRIOS TELEGRAM */}
-          <TelegramPromoBanner />
-
-          {/* ÁREA DE BUSCA NO CATÁLOGO */}
-          <section aria-label="Buscar jogo no catálogo" className="w-full max-w-2xl mb-8">
-            <label htmlFor="catalog-game-search" className="sr-only">
-              Pesquisar jogo pelo nome no catálogo
-            </label>
-            <div className="relative flex items-center">
-              <Search className="w-5 h-5 text-cyan-400 absolute left-4 pointer-events-none" />
+            {/* Search Input */}
+            <div className="relative w-full lg:max-w-md">
+              <label htmlFor="catalog-game-search" className="sr-only">
+                Pesquisar jogo ou homebrew pelo nome
+              </label>
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="catalog-game-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar jogo pelo nome (ex: Spider-Man, God of War, Wolverine...)"
+                placeholder={
+                  activeTab === 'homebrew'
+                    ? 'Buscar payload, pack ou utilitário...'
+                    : 'Buscar jogo por nome ou Title ID (ex: Zelda, Spider-Man...)'
+                }
                 autoComplete="off"
-                className="w-full h-12 sm:h-13 pl-12 pr-12 rounded-2xl bg-[#0c1427]/95 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 text-sm sm:text-base text-white placeholder:text-slate-400 shadow-[0_8px_25px_rgba(0,0,0,0.45)] transition-all"
+                className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#121722] border border-white/10 focus:border-[#0070d1] focus:outline-none focus:ring-2 focus:ring-[#0070d1]/30 text-sm text-white placeholder:text-slate-500 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -383,104 +473,147 @@ export default function App() {
                   onClick={() => setSearchQuery('')}
                   aria-label="Limpar busca"
                   title="Limpar busca"
-                  className="absolute right-3 w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
-            <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-slate-400 tabular-nums">
-              <span>
-                {normalizedQuery ? (
-                  <>
-                    Mostrando <strong className="text-cyan-300 font-bold">{filteredGames.length}</strong>{' '}
-                    {filteredGames.length === 1 ? 'resultado' : 'resultados'} para &quot;{searchQuery.trim()}&quot;
-                  </>
-                ) : (
-                  <>
-                    <strong className="text-slate-200 font-semibold">{games.length}</strong> jogos disponíveis no catálogo
-                  </>
-                )}
-              </span>
-              {normalizedQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="text-cyan-400 hover:text-cyan-300 font-semibold hover:underline cursor-pointer"
-                >
-                  Mostrar todos
-                </button>
+          </div>
+
+          {/* Section Title & Result Count */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-b border-white/10 pb-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                {activeTab === 'homebrew'
+                  ? 'Homebrew e Payloads (arquivos mostrados nos vídeos)'
+                  : 'Jogos Disponíveis para PS5'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                {activeTab === 'homebrew'
+                  ? 'Utilitários essenciais, gerenciador de downloads, pack de lojas e patches de desempenho.'
+                  : 'Clique na capa ou no botão de download para liberar os links oficiais do título.'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-slate-400 tabular-nums">
+              {normalizedQuery ? (
+                <>
+                  <span>
+                    <strong className="text-white font-semibold">{filteredGames.length}</strong>{' '}
+                    {filteredGames.length === 1 ? 'resultado' : 'resultados'} nesta aba
+                  </span>
+                  {otherTabMatchCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveTab(activeTab === 'homebrew' ? 'games' : 'homebrew')
+                      }
+                      className="text-sky-400 hover:text-sky-300 font-semibold hover:underline cursor-pointer"
+                    >
+                      Ver {otherTabMatchCount} em{' '}
+                      {activeTab === 'homebrew'
+                        ? 'Jogos PS5'
+                        : 'Homebrew e Payloads (arquivos mostrados nos vídeos)'}{' '}
+                      →
+                    </button>
+                  )}
+                </>
+              ) : (
+                <span>
+                  <strong className="text-white font-semibold">{filteredGames.length}</strong>{' '}
+                  {filteredGames.length === 1 ? 'item disponível' : 'itens disponíveis'}
+                </span>
               )}
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* GAMES SHOWCASE GRID */}
-          {filteredGames.length > 0 ? (
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch justify-items-center mb-6">
-              {filteredGames.map((game) => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  onDownload={handleGameAction}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="w-full max-w-lg rounded-3xl bg-[#0c1427]/90 border border-cyan-500/25 p-8 text-center mb-8 shadow-[0_15px_40px_rgba(0,0,0,0.6)]">
-              <Search className="w-10 h-10 text-cyan-400/80 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-white mb-1">
-                Nenhum jogo encontrado
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 mb-5">
-                Não encontramos nenhum título correspondente a &quot;{searchQuery.trim()}&quot; no catálogo.
-              </p>
+        {/* PlayStation Store Catalog Grid */}
+        {filteredGames.length > 0 ? (
+          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
+            {filteredGames.map((game) => (
+              <GameCard key={game.id} game={game} onDownload={handleGameAction} />
+            ))}
+          </div>
+        ) : (
+          <div className="w-full max-w-lg mx-auto rounded-2xl bg-[#121722] border border-white/10 p-8 text-center my-8">
+            <Search className="w-9 h-9 text-slate-400 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-white mb-1">
+              Nenhum item encontrado nesta aba
+            </h3>
+            <p className="text-sm text-slate-400 mb-5">
+              Não encontramos correspondência para &quot;{searchQuery.trim()}&quot; em{' '}
+              {activeTab === 'homebrew'
+                ? 'Homebrew e Payloads (arquivos mostrados nos vídeos)'
+                : 'Jogos PS5'}
+              .
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {otherTabMatchCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveTab(activeTab === 'homebrew' ? 'games' : 'homebrew')
+                  }
+                  className="px-4 py-2.5 rounded-xl bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  Ver {otherTabMatchCount} em{' '}
+                  {activeTab === 'homebrew'
+                    ? 'Jogos PS5'
+                    : 'Homebrew e Payloads (arquivos mostrados nos vídeos)'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 text-black font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
               >
-                Limpar Busca e Ver Todos
+                Limpar Busca
               </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Real-time Community Board */}
-          <RealtimeSupporterBoard />
-
+        {/* Telegram Offers & Accessories Banner */}
+        <div className="mt-14">
+          <TelegramPromoBanner />
         </div>
 
+        {/* Community Game Request Board */}
+        <RealtimeSupporterBoard />
       </main>
 
-      {/* Footer */}
-      <footer className="w-full border-t border-cyan-500/15 py-6 bg-[#04060d] text-center text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      {/* PlayStation Store Minimal Footer */}
+      <footer className="w-full border-t border-white/10 py-6 bg-[#070a10] text-xs text-slate-400 mt-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <img
               src={LOGO_PATH}
               alt="Logo"
-              className="w-6 h-6 rounded-full border border-cyan-400/50 object-cover"
+              className="w-6 h-6 rounded-full border border-white/20 object-cover"
             />
-            <span className="font-bold text-slate-300">LOJA DE JOGOS CANAL HENRIQUE LOURO</span>
-            <span>•</span>
-            <span className="text-cyan-400 font-semibold">Jogos para PlayStation 5</span>
+            <span className="font-semibold text-slate-200">
+              Loja de Jogos Canal Henrique Louro
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>PlayStation 5</span>
           </div>
           <button
             type="button"
             onClick={() => setIsSupportModalOpen(true)}
-            className="text-cyan-400 hover:text-cyan-300 font-semibold cursor-pointer transition-colors"
+            className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer transition-colors"
           >
-            Apoie o Canal via PIX (R$ 5)
+            Apoiar o Canal via PIX (R$ 5)
           </button>
         </div>
       </footer>
 
-      {/* Modal de Solicitação de Apoio / Doação */}
       <SupportModal
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
       />
 
-      {/* Modal de Download Direto (Abre diretamente ao clicar no jogo, sem senha!) */}
       {selectedGame && (() => {
         const activeGame = games.find((g) => g.id === selectedGame.id) || selectedGame;
         return (
@@ -500,7 +633,6 @@ export default function App() {
           />
         );
       })()}
-
     </div>
   );
 }

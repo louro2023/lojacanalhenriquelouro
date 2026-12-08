@@ -103,6 +103,7 @@ export interface GameItem {
   primaryDownloadLabel?: string;
   primaryDownloadNote?: string;
   instructions?: string;
+  category?: 'game' | 'homebrew';
 }
 
 export const RAFAEL_PARTNER_CREDIT: PartnerCredit = {
@@ -125,6 +126,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Download Manager Payload PS5 ELF',
     realName: 'Download Manager',
     platform: 'PS5',
+    category: 'homebrew',
     driveUrl: 'https://github.com/jpemendonca/PS5-Download-Manager/releases/latest/download/PS5-Download-Manager.elf',
     coverUrl: '/covers/download_manager.jpg',
     likes: 290,
@@ -149,6 +151,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'PACK LOJAS PS5 - ATUALIZADO',
     realName: 'PACK LOJAS PS5 - ATUALIZADO',
     platform: 'PS5',
+    category: 'homebrew',
     driveUrl: 'https://vik1ngf1le.online/f/Sen3sX9DL6',
     coverUrl: '/covers/pack_lojas_ps5.jpg',
     likes: 320,
@@ -162,6 +165,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Frame Gen GTA6 GTA VI 60 FPS',
     realName: 'Frame Gen GTA6',
     platform: 'PS5',
+    category: 'homebrew',
     driveUrl: 'https://vik1ngf1le.online/f/9NSLoBWX6r',
     coverUrl: '/covers/frame_gen_gta6.jpg',
     likes: 412,
@@ -171,10 +175,10 @@ export const INITIAL_GAMES: GameItem[] = [
   },
   {
     id: 'mario_kart_world',
-    title: 'Mario Kart World Switch 2 60 FPS FFPKG',
+    title: 'Mario Kart World Switch 2 60 FPS FFPKG PPSA99180',
     realName: 'Mario Kart World Switch 2 - 60 FPS FFPKG',
     platform: 'PS5',
-    driveUrl: 'https://vikingfile.com/f/zOPKptr7ja',
+    driveUrl: 'https://vikingfile.com/f/JUVZ43SFQr#MKW',
     coverUrl: '/covers/mario_kart_world.jpg',
     likes: 486,
     downloads: 940,
@@ -188,6 +192,97 @@ export const INITIAL_GAMES: GameItem[] = [
         url: 'https://vikingfile.com/f/ZnEQ8BIOpX',
       },
     ],
+  },
+  {
+    id: 'zelda_ocarina_of_time',
+    title: 'Zelda Ocarina of Time PPSA93339 PKG PT-BR',
+    realName: 'Zelda Ocarina of Time',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/uExLf1jcOU#ZOOT',
+    coverUrl: '/covers/zelda_oot.jpg',
+    likes: 465,
+    downloads: 910,
+    developer: 'PPSA93339 • 34.68 GB • PKG',
+    description: 'Áudio e Legendas em Português (PT-BR) • Ícones DualSense • Tempo de preparação de shaders na instalação reduzido de 1h30 para cerca de 26 minutos.',
+    instructions: 'PPSA93339 • Áudio/Legendas: PT-BR • 34.68 GB (PKG) • Ícones DualSense • Shaders reduzidos para ~26 min.',
+  },
+  {
+    id: 'starfox_ps5',
+    title: 'StarFox Star Fox SFRC00002 PKG PT-BR',
+    realName: 'StarFox',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/kRBbI1PZnN#STFX',
+    coverUrl: '/covers/starfox.jpg',
+    likes: 312,
+    downloads: 580,
+    developer: 'SFRC00002 • 30.92 GB • PKG',
+    description: 'Áudio e Legendas em Português (PT-BR) • Formato PKG (30.92 GB) com ícones DualSense (❌⭕🔺🔳).',
+    instructions: 'SFRC00002 • Áudio/Legendas: PT-BR • 30.92 GB (PKG) • Ícones DualSense.',
+  },
+  {
+    id: 'donkey_kong_bananza',
+    title: 'Donkey Kong Bananza PPSA99200 PKG PT-BR',
+    realName: 'Donkey Kong Bananza',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/3uAz55CjXZ',
+    coverUrl: '/covers/donkey_kong_bananza.jpg',
+    likes: 358,
+    downloads: 690,
+    developer: 'PPSA99200 • 11.7 GB • PKG',
+    description: 'Áudio em Inglês • Legendas em Português (PT-BR) • Formato PKG (11.7 GB) com ícones DualSense. Aviso: Não está 100%, trava um pouco para alguns.',
+    instructions: 'PPSA99200 • Legendas PT-BR • 11.7 GB (PKG) • Aviso: Não está 100%, trava um pouco para alguns.',
+  },
+  {
+    id: 'pokemon_pokopia',
+    title: 'Pokémon Pokopia Pokemon Pokopia PPSA90006 PKG',
+    realName: 'Pokémon Pokopia',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/nzlIBBX4e6#PKPK',
+    coverUrl: '/covers/pokemon_pokopia.jpg',
+    likes: 334,
+    downloads: 645,
+    developer: 'PPSA90006 • 17.59 GB • PKG',
+    description: 'Áudio em Inglês • Legendas em Português (PT-BR), Inglês e Espanhol • Formato PKG (17.59 GB) com ícones DualSense (❌⭕🔺🔳).',
+    instructions: 'PPSA90006 • Legendas: PT-BR, English, Spanish • 17.59 GB (PKG) • Ícones DualSense.',
+  },
+  {
+    id: 'mario_tennis_fever',
+    title: 'Mario Tennis Fever PPSA93222 PKG PT-BR',
+    realName: 'Mario Tennis Fever',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/3IaazODifR#MTF',
+    coverUrl: '/covers/mario_tennis_fever.jpg',
+    likes: 298,
+    downloads: 530,
+    developer: 'PPSA93222 • 8.34 GB • PKG',
+    description: 'Áudio e Legendas em Português (PT-BR) • Formato PKG (8.34 GB) com ícones DualSense (❌⭕🔺🔳).',
+    instructions: 'PPSA93222 • Áudio/Legendas: PT-BR • 8.34 GB (PKG) • Ícones DualSense.',
+  },
+  {
+    id: 'super_mario_maker_2',
+    title: 'Super Mario Maker 2 PPSA99222 PKG',
+    realName: 'Super Mario Maker 2',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/zfYPZ9VyCb#SMM2',
+    coverUrl: '/covers/super_mario_maker_2.jpg',
+    likes: 340,
+    downloads: 670,
+    developer: 'PPSA99222 • 2.73 GB • PKG',
+    description: 'Áudio em Inglês • Legendas em Português (PT-BR) • Formato PKG (2.73 GB) com ícones DualSense (❌⭕🔺🔳).',
+    instructions: 'PPSA99222 • Legendas: PT-BR • 2.73 GB (PKG) • Ícones DualSense.',
+  },
+  {
+    id: 'super_mario_odyssey',
+    title: 'Super Mario Odyssey PPSA99223 PKG',
+    realName: 'Super Mario Odyssey',
+    platform: 'PS5',
+    driveUrl: 'https://vikingfile.com/f/HkKZmk3VX0',
+    coverUrl: '/covers/super_mario_odyssey.jpg',
+    likes: 410,
+    downloads: 820,
+    developer: 'PPSA99223 • 5.13 GB • PKG',
+    description: 'Áudio em Inglês • Legendas em Português (PT-BR) • Formato PKG (5.13 GB) com ícones DualSense (❌⭕🔺🔳).',
+    instructions: 'PPSA99223 • Legendas: PT-BR • 5.13 GB (PKG) • Ícones DualSense.',
   },
   {
     id: 'gta_vi',
@@ -224,10 +319,6 @@ export const INITIAL_GAMES: GameItem[] = [
         url: 'https://link-vault.org/c/Iu1bNOpz#VikingFile',
       },
       {
-        name: 'Download ZSTD',
-        url: 'https://vikingfile.com/f/9bEYrqnxdS',
-      },
-      {
         name: 'Download Patch de Correção',
         url: 'https://vik1ngf1le.online/f/ywYrSzhQk3',
         description:
@@ -257,23 +348,11 @@ export const INITIAL_GAMES: GameItem[] = [
     primaryDownloadLabel: 'Download PKG',
   },
   {
-    id: 'ace_combat_8',
-    title: 'ACE COMBAT 8',
-    realName: 'ACE COMBAT 8',
-    platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/Jtydas4kfg',
-    coverUrl: '/covers/ace_combat_8.jpg',
-    likes: 384,
-    downloads: 742,
-    developer: 'Bandai Namco / Project Aces',
-    description: 'Combates aéreos supersônicos em alta fidelidade com caças furtivos modernos e dogfights eletrizantes nos céus no PS5.',
-  },
-  {
     id: 'pragmata_deluxe',
     title: 'Pragmata Deluxe Edition',
     realName: 'PRAGMATA Deluxe Edition LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/1w1uP8UN6J',
+    driveUrl: 'https://vik1ngf1le.online/f/1w1uP8UN6J',
     coverUrl: '/covers/pragmata.jpg',
     likes: 245,
     downloads: 512,
@@ -316,7 +395,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Astro Bot',
     realName: 'Astro Bot LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/j8QaOtne1l#LIZARD',
+    driveUrl: 'https://vik1ngf1le.online/f/j8QaOtne1l#LIZARD',
     coverUrl: '/covers/astro_bot.jpg',
     likes: 388,
     downloads: 840,
@@ -365,7 +444,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: "Marvel's Spider-Man Remastered",
     realName: "Marvel's Spider-Man Remasterizado ZSTD",
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/Ms9VvjacNM',
+    driveUrl: 'https://vik1ngf1le.online/f/Ms9VvjacNM',
     coverUrl: '/covers/spiderman_remastered.jpg',
     likes: 324,
     downloads: 780,
@@ -377,7 +456,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Resident Evil 4 Remake',
     realName: 'Resident Evil 4 Remake LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/L7Y7Zb1JuR#LIZARD',
+    driveUrl: 'https://vik1ngf1le.online/f/L7Y7Zb1JuR#LIZARD',
     coverUrl: '/covers/resident_evil_4_remake.jpg',
     likes: 189,
     downloads: 412,
@@ -389,7 +468,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Hogwarts Legacy',
     realName: 'Hogwarts Legacy LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/KWWwzvGoU5#LIZARD',
+    driveUrl: 'https://vik1ngf1le.online/f/KWWwzvGoU5#LIZARD',
     coverUrl: '/covers/hogwarts_legacy.png',
     likes: 215,
     downloads: 540,
@@ -401,7 +480,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Resident Evil Requiem',
     realName: 'Resident Evil Requiem LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/qf7HV7WiiK#LIZARD',
+    driveUrl: 'https://vik1ngf1le.online/f/qf7HV7WiiK#LIZARD',
     coverUrl: '/covers/resident_evil_requiem.jpg',
     likes: 167,
     downloads: 328,
@@ -413,7 +492,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Black Myth: Wukong',
     realName: 'Black Myth Wukong LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/5dwq5Jznsa#LIZARD',
+    driveUrl: 'https://vik1ngf1le.online/f/5dwq5Jznsa#LIZARD',
     coverUrl: '/covers/black_myth_wukong.jpg',
     likes: 298,
     downloads: 680,
@@ -497,7 +576,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Star Wars Galactic Racer',
     realName: 'Star Wars Galactic Racer LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/GIyaYXoPk4#STAR',
+    driveUrl: 'https://vik1ngf1le.online/f/GIyaYXoPk4#STAR',
     coverUrl: '/covers/star_wars_galactic_racer.jpg',
     likes: 245,
     downloads: 410,
@@ -509,7 +588,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Hi-Fi Rush Deluxe Edition',
     realName: 'Hi-Fi Rush Deluxe Edition LZ4',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/2BOC2dj8Li#Hi',
+    driveUrl: 'https://vik1ngf1le.online/f/2BOC2dj8Li#Hi',
     coverUrl: '/covers/hifi_rush.jpg',
     likes: 280,
     downloads: 495,
@@ -521,7 +600,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: "Clive Barker's Hellraiser Revival",
     realName: "Clive Barker's Hellraiser Revival Deluxe Edition LZ4",
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/ZZXDFWG3E6',
+    driveUrl: 'https://vik1ngf1le.online/f/ZZXDFWG3E6',
     coverUrl: '/covers/hellraiser_revival.jpg',
     likes: 220,
     downloads: 360,
@@ -557,7 +636,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Blasphemous 2',
     realName: 'Blasphemous 2 PFS',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/JCt28wlupy',
+    driveUrl: 'https://vik1ngf1le.online/f/JCt28wlupy',
     coverUrl: '/covers/blasphemous_2.jpg',
     likes: 230,
     downloads: 430,
@@ -569,7 +648,7 @@ export const INITIAL_GAMES: GameItem[] = [
     title: 'Returnal',
     realName: 'Returnal PFS',
     platform: 'PS5',
-    driveUrl: 'https://vik1ngfile.site/f/sN01dJD3wv',
+    driveUrl: 'https://vik1ngf1le.online/f/sN01dJD3wv',
     coverUrl: '/covers/returnal.jpg',
     likes: 310,
     downloads: 560,
@@ -850,6 +929,8 @@ export const PARTNER_GAME_IDS = new Set<string>([
   'crimson_desert',
 ]);
 
+const REMOVED_GAME_IDS = new Set<string>(['ace_combat_8']);
+
 // Subscribe to games with real-time updates (somente leitura para preservar a cota de escrita do Firestore)
 export function subscribeGames(callback: (games: GameItem[]) => void) {
   const gamesCollection = collection(db, 'games');
@@ -881,9 +962,9 @@ export function subscribeGames(callback: (games: GameItem[]) => void) {
         };
       });
 
-      // Add any extra custom games added through Firestore that aren't in INITIAL_GAMES
+      // Add any extra custom games added through Firestore that aren't in INITIAL_GAMES and weren't removed
       snapshot.forEach((d) => {
-        if (!initialMap.has(d.id)) {
+        if (!initialMap.has(d.id) && !REMOVED_GAME_IDS.has(d.id)) {
           const data = d.data() as Omit<GameItem, 'id'>;
           const isPartner = PARTNER_GAME_IDS.has(d.id);
           games.push({
