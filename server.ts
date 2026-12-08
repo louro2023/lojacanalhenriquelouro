@@ -163,7 +163,6 @@ async function startServer() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '1mb' }));
 
   // Serve uploaded cover assets safely
   app.use(
@@ -185,7 +184,7 @@ async function startServer() {
   });
 
   // One-time first-run admin setup when process.env.ADMIN_PASSWORD is unset
-  app.post('/api/admin/setup', (req: Request, res: Response) => {
+  app.post('/api/admin/setup', express.json({ limit: '64kb' }), (req: Request, res: Response) => {
     if (getEnvAdminCredentials() || claimedAdmin) {
       res.status(409).json({ error: 'O acesso administrativo já foi configurado.' });
       return;
@@ -216,7 +215,7 @@ async function startServer() {
   });
 
   // Admin login
-  app.post('/api/admin/login', (req: Request, res: Response) => {
+  app.post('/api/admin/login', express.json({ limit: '64kb' }), (req: Request, res: Response) => {
     const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -305,6 +304,19 @@ async function startServer() {
       res.status(201).json({ coverUrl: `/uploads/covers/${safeFilename}` });
     }
   );
+
+  // Ensure API routes always respond with JSON on parse/size/unexpected errors
+  app.use('/api', (err: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (err?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Arquivo ou requisição acima do limite permitido.' });
+      return;
+    }
+    if (err instanceof SyntaxError) {
+      res.status(400).json({ error: 'Formato JSON inválido na requisição.' });
+      return;
+    }
+    res.status(500).json({ error: 'Erro interno no servidor.' });
+  });
 
   // Mount Vite middlewares in development or static dist in production
   if (!IS_PROD) {

@@ -75,6 +75,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminUsername, setAdminUsername] = useState<string>('admin');
   const [authStatusLoading, setAuthStatusLoading] = useState(true);
+  const [authStatusError, setAuthStatusError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
 
   // Login / First-run setup form
@@ -98,22 +99,93 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/admin/status')
-      .then((res) => res.json())
-      .then((data: { needsSetup?: boolean }) => {
-        if (!active) return;
-        setNeedsSetup(data.needsSetup === true);
-        setAuthStatusLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setAuthStatusLoading(false);
-      });
-    return () => {
-      active = false;
+  const safeFetchJson = async <T = any>(
+    url: string,
+    init?: RequestInit,
+    retries = 2
+  ): Promise<{ ok: boolean; status: number; data: T | null; errorText?: string }> => {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          ...init,
+        });
+        const contentType = res.headers.get('content-type') || '';
+        const text = await res.text();
+        let parsed: T | null = null;
+        if (text && contentType.includes('application/json')) {
+          try {
+            parsed = JSON.parse(text) as T;
+          } catch {
+            parsed = null;
+          }
+        } else if (text.trim().startsWith('{')) {
+          try {
+            parsed = JSON.parse(text) as T;
+          } catch {
+            parsed = null;
+          }
+        }
+
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+          await new Promise((r) => setTimeout(r, 700));
+          continue;
+        }
+
+        if (!parsed) {
+          return {
+            ok: false,
+            status: res.status,
+            data: null,
+            errorText:
+              res.status >= 500
+                ? `O servidor está iniciando ou indisponível no momento (HTTP ${res.status}).`
+                : 'A rota de autenticação não respondeu em JSON. Recarregue a página ou acesse pelo link de preview.',
+          };
+        }
+
+        return { ok: res.ok, status: res.status, data: parsed };
+      } catch {
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 700));
+          continue;
+        }
+        return {
+          ok: false,
+          status: 0,
+          data: null,
+          errorText:
+            'Não foi possível conectar ao servidor. Verifique se o preview está ativo e tente novamente.',
+        };
+      }
+    }
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      errorText: 'Erro de conexão com o servidor.',
     };
+  };
+
+  const checkAdminStatus = async () => {
+    setAuthStatusLoading(true);
+    setAuthStatusError(null);
+    const result = await safeFetchJson<{ needsSetup?: boolean; error?: string }>(
+      '/api/admin/status'
+    );
+    if (!result.ok || !result.data) {
+      setAuthStatusError(
+        result.errorText || 'Não foi possível verificar o servidor de autenticação.'
+      );
+      setAuthStatusLoading(false);
+      return;
+    }
+    setNeedsSetup(result.data.needsSetup === true);
+    setAuthStatusLoading(false);
+  };
+
+  useEffect(() => {
+    void checkAdminStatus();
   }, []);
 
   useEffect(() => {
@@ -150,7 +222,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     setAuthSubmitting(true);
     try {
       const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
+      const result = await safeFetchJson<{
+        token?: string;
+        username?: string;
+        needsSetup?: boolean;
+        error?: string;
+      }>(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -158,21 +235,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           password: loginPassword,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data?.needsSetup) {
-          setNeedsSetup(true);
-        }
-        setAuthError(data?.error || 'Não foi possível autenticar.');
+
+      if (!result.data) {
+        setAuthError(result.errorText || 'Erro de conexão com o servidor.');
         return;
       }
-      setAdminToken(data.token);
-      setAdminUsername(data.username || loginUser.trim());
+
+      if (!result.ok) {
+        if (result.data.needsSetup) {
+          setNeedsSetup(true);
+          setAuthError(
+            'O servidor foi reiniciado e aguarda a definição inicial da senha. Confirme a senha abaixo para entrar.'
+          );
+          return;
+        }
+        setAuthError(result.data.error || 'Não foi possível autenticar.');
+        return;
+      }
+
+      if (!result.data.token) {
+        setAuthError('Resposta inválida do servidor.');
+        return;
+      }
+
+      setAdminToken(result.data.token);
+      setAdminUsername(result.data.username || loginUser.trim());
       setLoginPassword('');
       setConfirmPassword('');
       setNeedsSetup(false);
-    } catch {
-      setAuthError('Erro de conexão com o servidor.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -238,29 +328,36 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch('/api/admin/upload-cover', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`,
+      const result = await safeFetchJson<{ coverUrl?: string; error?: string }>(
+        '/api/admin/upload-cover',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({
+            filename: file.name,
+            mimeType: file.type,
+            dataBase64,
+          }),
         },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type,
-          dataBase64,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 401) {
-          setAdminToken(null);
-        }
-        setFormError(data?.error || 'Erro ao enviar imagem de capa.');
+        1
+      );
+      if (!result.data) {
+        setFormError(result.errorText || 'Falha ao enviar a imagem para o servidor.');
         return;
       }
-      setFormState((prev) => ({ ...prev, coverUrl: data.coverUrl }));
+      if (!result.ok || !result.data.coverUrl) {
+        if (result.status === 401) {
+          setAdminToken(null);
+        }
+        setFormError(result.data.error || 'Erro ao enviar imagem de capa.');
+        return;
+      }
+      setFormState((prev) => ({ ...prev, coverUrl: result.data!.coverUrl! }));
     } catch {
-      setFormError('Falha ao enviar a imagem para o servidor.');
+      setFormError('Falha ao ler a imagem selecionada.');
     } finally {
       setUploadingCover(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -437,6 +534,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           {authStatusLoading ? (
             <div className="py-8 text-center text-xs text-slate-400">
               Verificando status de autenticação...
+            </div>
+          ) : authStatusError ? (
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs flex items-start gap-2.5 leading-relaxed">
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <span>{authStatusError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void checkAdminStatus()}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+              >
+                Tentar Reconectar
+              </button>
             </div>
           ) : (
             <form onSubmit={handleAuthSubmit} className="space-y-4">
