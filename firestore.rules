@@ -1,55 +1,147 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidExtraLinks(data) {
+      return !('extraLinks' in data) || (
+        data.extraLinks is list &&
+        data.extraLinks.size() <= 15 &&
+        (data.extraLinks.size() == 0 || (
+          data.extraLinks[0] is map &&
+          data.extraLinks[0].keys().hasAll(['name', 'url']) &&
+          data.extraLinks[0].keys().hasOnly(['name', 'url', 'description']) &&
+          data.extraLinks[0].name is string &&
+          data.extraLinks[0].name.size() > 0 &&
+          data.extraLinks[0].name.size() <= 150 &&
+          data.extraLinks[0].url is string &&
+          data.extraLinks[0].url.size() > 0 &&
+          data.extraLinks[0].url.size() <= 1000
+        ))
+      );
+    }
+
+    function isValidGame(data) {
+      return data.keys().hasAll(['title', 'realName', 'platform', 'driveUrl', 'coverUrl']) &&
+        data.keys().hasOnly([
+          'title', 'realName', 'platform', 'category', 'driveUrl', 'coverUrl',
+          'developer', 'description', 'instructions', 'primaryDownloadLabel',
+          'primaryDownloadNote', 'extraLinks', 'likes', 'downloads',
+          'isDeleted', 'createdByAdmin', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.realName is string && data.realName.size() > 0 && data.realName.size() <= 150 &&
+        data.platform is string && data.platform.size() > 0 && data.platform.size() <= 30 &&
+        data.driveUrl is string && data.driveUrl.size() <= 1000 &&
+        data.coverUrl is string && data.coverUrl.size() > 0 && data.coverUrl.size() <= 1000 &&
+        (!('category' in data) || data.category in ['game', 'homebrew']) &&
+        isValidOptionalString(data, 'developer', 150) &&
+        isValidOptionalString(data, 'description', 1000) &&
+        isValidOptionalString(data, 'instructions', 500) &&
+        isValidOptionalString(data, 'primaryDownloadLabel', 150) &&
+        isValidOptionalString(data, 'primaryDownloadNote', 300) &&
+        isValidOptionalString(data, 'createdAt', 64) &&
+        isValidOptionalString(data, 'updatedAt', 64) &&
+        (!('likes' in data) || (data.likes is int && data.likes >= 0)) &&
+        (!('downloads' in data) || (data.downloads is int && data.downloads >= 0)) &&
+        (!('isDeleted' in data) || data.isDeleted is bool) &&
+        (!('createdByAdmin' in data) || data.createdByAdmin is bool) &&
+        isValidExtraLinks(data);
+    }
+
+    function isValidLikesOnlyGameDoc(data) {
+      return data.keys().hasOnly(['likes']) &&
+        data.likes is int &&
+        data.likes >= 0;
+    }
+
+    function isValidSupporterMessage(data) {
+      return data.keys().hasAll(['name', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'message', 'gameRequested', 'createdAt', 'timestamp']) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 60 &&
+        data.message is string && data.message.size() > 0 && data.message.size() <= 300 &&
+        isValidOptionalString(data, 'gameRequested', 120) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidGameRequest(data) {
+      return data.keys().hasAll(['gameTitle', 'userName', 'likes']) &&
+        data.keys().hasOnly(['gameTitle', 'userName', 'notes', 'likes', 'status', 'createdAt', 'timestamp']) &&
+        data.gameTitle is string && data.gameTitle.size() > 0 && data.gameTitle.size() <= 100 &&
+        data.userName is string && data.userName.size() > 0 && data.userName.size() <= 60 &&
+        isValidOptionalString(data, 'notes', 200) &&
+        data.likes is int && data.likes >= 0 &&
+        (!('status' in data) || data.status in ['voting', 'in_review', 'testing', 'added']) &&
+        isValidOptionalString(data, 'createdAt', 64);
+    }
+
     // Connection test document
     match /test/{docId} {
-      allow read, write: if true;
+      allow get: if isValidId(docId);
+      allow create, update: if isValidId(docId) && incoming().keys().size() <= 5;
+      allow list, delete: if false;
     }
 
-    // User accounts with download credits & licenses
-    match /userAccounts/{userId} {
-      allow read, write: if true;
-    }
-
-    // Games catalog with real-time stats
+    // Games catalog with admin create/update/soft-delete and public likes
     match /games/{gameId} {
-      allow read: if true;
-      allow create, update: if true;
+      allow get: if isValidId(gameId);
+      allow list: if true;
+      allow create: if isValidId(gameId) && (isValidGame(incoming()) || isValidLikesOnlyGameDoc(incoming()));
+      allow update: if isValidId(gameId) && (
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && incoming().likes is int && incoming().likes >= 0) ||
+        (isValidGame(incoming()) && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt))
+      );
       allow delete: if false;
     }
 
     // System & license settings
     match /systemSettings/{settingId} {
-      allow read, write: if true;
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isValidId(settingId) &&
+        incoming().keys().hasOnly(['availableLicenses', 'noticeEnabled', 'customNoticeMessage', 'updatedAt']) &&
+        isValidOptionalString(incoming(), 'customNoticeMessage', 300) &&
+        isValidOptionalString(incoming(), 'updatedAt', 64);
+      allow delete: if false;
     }
 
     // Community messages
     match /supporterMessages/{messageId} {
-      allow read: if true;
-      allow create: if request.resource.data.name is string &&
-                    request.resource.data.name.size() > 0 &&
-                    request.resource.data.name.size() <= 60 &&
-                    request.resource.data.message is string &&
-                    request.resource.data.message.size() > 0 &&
-                    request.resource.data.message.size() <= 300;
+      allow get: if isValidId(messageId);
+      allow list: if true;
+      allow create: if isValidId(messageId) && isValidSupporterMessage(incoming());
       allow update, delete: if false;
     }
 
     // Community Game Requests with Thumbs-up / Curtidas Voting & Ranking
     match /gameRequests/{requestId} {
-      allow read: if true;
-      allow create: if request.resource.data.gameTitle is string &&
-                    request.resource.data.gameTitle.size() > 0 &&
-                    request.resource.data.gameTitle.size() <= 100 &&
-                    request.resource.data.userName is string &&
-                    request.resource.data.userName.size() > 0 &&
-                    request.resource.data.userName.size() <= 60 &&
-                    request.resource.data.likes is int &&
-                    request.resource.data.likes >= 0;
-      allow update: if request.resource.data.likes is int &&
-                    request.resource.data.likes >= 0 &&
-                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']);
+      allow get: if isValidId(requestId);
+      allow list: if true;
+      allow create: if isValidId(requestId) && isValidGameRequest(incoming());
+      allow update: if isValidId(requestId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['likes']) &&
+        incoming().likes is int &&
+        incoming().likes >= 0 &&
+        isValidGameRequest(incoming());
       allow delete: if false;
     }
   }

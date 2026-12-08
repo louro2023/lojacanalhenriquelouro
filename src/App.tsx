@@ -4,6 +4,7 @@ import { DownloadModal } from './components/DownloadModal';
 import { SupportModal } from './components/SupportModal';
 import { RealtimeSupporterBoard } from './components/RealtimeSupporterBoard';
 import { SiteAccessGate } from './components/SiteAccessGate';
+import { AdminPanel } from './components/AdminPanel';
 import { TelegramPromoBanner, TELEGRAM_GROUP_URL } from './components/TelegramPromoBanner';
 import {
   Gamepad2,
@@ -12,6 +13,7 @@ import {
   Search,
   X,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
 import {
   GameItem,
@@ -129,6 +131,13 @@ export default function App() {
   });
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [isSiteUnlocked, setIsSiteUnlocked] = useState<boolean>(() => hasValidUnlockState());
+  const [isAdminView, setIsAdminView] = useState<boolean>(() => {
+    try {
+      return window.location.hash === '#admin';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     testFirebaseConnection();
@@ -152,8 +161,18 @@ export default function App() {
   // Restaura o modal do item se o navegador mobile/webview recarregar ou restaurar a guia via bfcache
   useEffect(() => {
     const syncPendingState = () => {
+      try {
+        if (window.location.hash === '#admin') {
+          setIsAdminView(true);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+
       const pendingId = readPendingGameId();
       if (pendingId) {
+        setIsAdminView(false);
         setIsSiteUnlocked(true);
         const matched = games.find((g) => g.id === pendingId);
         if (matched) {
@@ -209,11 +228,35 @@ export default function App() {
     }).length;
   }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
 
+  const openAdminView = () => {
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}#admin`
+      );
+    } catch {
+      // ignore
+    }
+    setIsAdminView(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const exitAdminView = () => {
+    persistUnlockedState('#loja');
+    setIsAdminView(false);
+    setIsSiteUnlocked(true);
+  };
+
   const handleUnlockSite = () => {
     persistUnlockedState('#loja');
     setIsSiteUnlocked(true);
     setIsSupportModalOpen(false);
   };
+
+  if (isAdminView) {
+    return <AdminPanel onBackToStore={exitAdminView} />;
+  }
 
   if (!isSiteUnlocked) {
     return <SiteAccessGate onUnlock={handleUnlockSite} />;
@@ -328,6 +371,14 @@ export default function App() {
             >
               Telegram
             </a>
+            <button
+              type="button"
+              onClick={openAdminView}
+              className="whitespace-nowrap shrink-0 py-1 text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>Admin</span>
+            </button>
           </nav>
 
           {/* Zone 3: 1 Primary CTA */}
@@ -599,13 +650,24 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>PlayStation 5</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsSupportModalOpen(true)}
-            className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer transition-colors"
-          >
-            Apoiar o Canal via PIX (R$ 5)
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={openAdminView}
+              className="text-slate-400 hover:text-white font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5 text-sky-400" />
+              <span>Área Administrativa</span>
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setIsSupportModalOpen(true)}
+              className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer transition-colors"
+            >
+              Apoiar o Canal via PIX (R$ 5)
+            </button>
+          </div>
         </div>
       </footer>
 

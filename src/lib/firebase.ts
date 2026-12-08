@@ -1,4 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
@@ -21,6 +22,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase App
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+export const auth = getAuth(app);
 
 // Evita spam de erros internos do SDK em oscilações momentâneas de rede/offline
 setLogLevel('silent');
@@ -60,6 +62,58 @@ function handleWriteError(err: unknown, context: string): boolean {
   }
   console.warn(`Firestore write skipped (${context}):`, err);
   return false;
+}
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
 }
 
 // Initial connection test (respeita estado offline do navegador)
@@ -104,6 +158,10 @@ export interface GameItem {
   primaryDownloadNote?: string;
   instructions?: string;
   category?: 'game' | 'homebrew';
+  isDeleted?: boolean;
+  createdByAdmin?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export const RAFAEL_PARTNER_CREDIT: PartnerCredit = {
@@ -931,9 +989,50 @@ export const PARTNER_GAME_IDS = new Set<string>([
 
 const REMOVED_GAME_IDS = new Set<string>(['ace_combat_8']);
 
+function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any> | undefined, isPartner: boolean): GameItem {
+  if (!liveData) {
+    return {
+      ...initGame,
+      partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
+    };
+  }
+  return {
+    ...initGame,
+    title: typeof liveData.title === 'string' && liveData.title ? liveData.title : initGame.title,
+    realName: typeof liveData.realName === 'string' && liveData.realName ? liveData.realName : initGame.realName,
+    platform: typeof liveData.platform === 'string' && liveData.platform ? liveData.platform : initGame.platform,
+    category: liveData.category === 'homebrew' || liveData.category === 'game' ? liveData.category : initGame.category,
+    driveUrl: typeof liveData.driveUrl === 'string' ? liveData.driveUrl : initGame.driveUrl,
+    coverUrl: typeof liveData.coverUrl === 'string' && liveData.coverUrl ? liveData.coverUrl : initGame.coverUrl,
+    developer: typeof liveData.developer === 'string' ? liveData.developer : initGame.developer,
+    description: typeof liveData.description === 'string' ? liveData.description : initGame.description,
+    instructions: typeof liveData.instructions === 'string' ? liveData.instructions : initGame.instructions,
+    primaryDownloadLabel:
+      typeof liveData.primaryDownloadLabel === 'string'
+        ? liveData.primaryDownloadLabel
+        : initGame.primaryDownloadLabel,
+    primaryDownloadNote:
+      typeof liveData.primaryDownloadNote === 'string'
+        ? liveData.primaryDownloadNote
+        : initGame.primaryDownloadNote,
+    extraLinks: Array.isArray(liveData.extraLinks) ? liveData.extraLinks : initGame.extraLinks,
+    likes: typeof liveData.likes === 'number' ? liveData.likes : initGame.likes,
+    downloads: typeof liveData.downloads === 'number' ? liveData.downloads : initGame.downloads,
+    isDeleted: liveData.isDeleted === true,
+    createdByAdmin: liveData.createdByAdmin === true,
+    createdAt: typeof liveData.createdAt === 'string' ? liveData.createdAt : initGame.createdAt,
+    updatedAt: typeof liveData.updatedAt === 'string' ? liveData.updatedAt : initGame.updatedAt,
+    partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
+  };
+}
+
 // Subscribe to games with real-time updates (somente leitura para preservar a cota de escrita do Firestore)
-export function subscribeGames(callback: (games: GameItem[]) => void) {
-  const gamesCollection = collection(db, 'games');
+export function subscribeGames(
+  callback: (games: GameItem[]) => void,
+  options?: { includeDeleted?: boolean }
+) {
+  const includeDeleted = options?.includeDeleted === true;
+  const gamesCollection = query(collection(db, 'games'), limit(300));
   const initialMap = new Map(INITIAL_GAMES.map((g) => [g.id, g]));
 
   return onSnapshot(
@@ -949,38 +1048,233 @@ export function subscribeGames(callback: (games: GameItem[]) => void) {
         firestoreDataMap.set(d.id, d.data());
       });
 
-      // Construct canonical games list: static catalog definitions merged with live Firestore likes/downloads
-      const games: GameItem[] = INITIAL_GAMES.map((initGame) => {
+      const baseGames: GameItem[] = INITIAL_GAMES.map((initGame) => {
         const liveData = firestoreDataMap.get(initGame.id);
         const isPartner = PARTNER_GAME_IDS.has(initGame.id);
-        return {
-          ...initGame,
-          likes: typeof liveData?.likes === 'number' ? liveData.likes : initGame.likes,
-          downloads: typeof liveData?.downloads === 'number' ? liveData.downloads : initGame.downloads,
-          // Guarantee partner credit persistence across all reloads & updates:
-          partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
-        };
+        return mergeLiveGameOverride(initGame, liveData, isPartner);
       });
 
-      // Add any extra custom games added through Firestore that aren't in INITIAL_GAMES and weren't removed
+      const customAdminGames: GameItem[] = [];
       snapshot.forEach((d) => {
         if (!initialMap.has(d.id) && !REMOVED_GAME_IDS.has(d.id)) {
-          const data = d.data() as Omit<GameItem, 'id'>;
+          const data = d.data() as Partial<GameItem>;
+          // Ignore likes-only stub docs that lack required catalog fields
+          if (!data.realName || !data.coverUrl) return;
           const isPartner = PARTNER_GAME_IDS.has(d.id);
-          games.push({
+          customAdminGames.push({
             id: d.id,
-            ...data,
+            title: data.title || data.realName,
+            realName: data.realName,
+            platform: data.platform || 'PS5',
+            category: data.category === 'homebrew' ? 'homebrew' : 'game',
+            driveUrl: data.driveUrl || '',
+            coverUrl: data.coverUrl,
+            likes: typeof data.likes === 'number' ? data.likes : 0,
+            downloads: typeof data.downloads === 'number' ? data.downloads : 0,
+            developer: data.developer || '',
+            description: data.description || '',
+            instructions: data.instructions || '',
+            primaryDownloadLabel: data.primaryDownloadLabel || '',
+            primaryDownloadNote: data.primaryDownloadNote || '',
+            extraLinks: Array.isArray(data.extraLinks) ? data.extraLinks : [],
+            isDeleted: data.isDeleted === true,
+            createdByAdmin: data.createdByAdmin !== false,
+            createdAt: data.createdAt || '',
+            updatedAt: data.updatedAt || '',
             partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
           });
         }
       });
 
-      callback(games);
+      customAdminGames.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      const merged = [...customAdminGames, ...baseGames];
+      callback(includeDeleted ? merged : merged.filter((g) => !g.isDeleted));
     },
     () => {
       callback(INITIAL_GAMES);
     }
   );
+}
+
+export function sanitizeSafeUrl(raw: string, allowRelativePath = false): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (allowRelativePath && (trimmed.startsWith('/covers/') || trimmed.startsWith('/uploads/') || trimmed.startsWith('/images/') || trimmed.startsWith('/assets/'))) {
+    return trimmed.slice(0, 1000);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed.slice(0, 1000);
+    }
+  } catch {
+    // invalid URL
+  }
+  return '';
+}
+
+function slugifyGameId(name: string): string {
+  const base = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+  const suffix = Math.random().toString(36).slice(2, 6);
+  return `${base || 'jogo'}_${suffix}`;
+}
+
+export interface SaveAdminGameInput {
+  id?: string;
+  realName: string;
+  title?: string;
+  platform: string;
+  category: 'game' | 'homebrew';
+  driveUrl: string;
+  coverUrl: string;
+  developer?: string;
+  description?: string;
+  instructions?: string;
+  primaryDownloadLabel?: string;
+  primaryDownloadNote?: string;
+  extraLinks?: GameExtraLink[];
+  likes?: number;
+  downloads?: number;
+  createdAt?: string;
+  createdByAdmin?: boolean;
+}
+
+export async function saveAdminGame(
+  input: SaveAdminGameInput
+): Promise<{ success: boolean; id?: string; error?: string }> {
+  if (isWriteQuotaExceeded) {
+    return { success: false, error: 'Limite diário de gravações do banco atingido.' };
+  }
+
+  const realName = input.realName.trim().slice(0, 150);
+  const title = (input.title?.trim() || realName).slice(0, 200);
+  const platform = (input.platform.trim() || 'PS5').slice(0, 30);
+  const safeCoverUrl = sanitizeSafeUrl(input.coverUrl, true);
+  const safeDriveUrl = input.driveUrl.trim() ? sanitizeSafeUrl(input.driveUrl, false) : '';
+
+  if (!realName) {
+    return { success: false, error: 'Informe o nome do jogo.' };
+  }
+  if (!safeCoverUrl) {
+    return { success: false, error: 'Informe uma URL de capa válida ou envie uma imagem.' };
+  }
+  if (input.driveUrl.trim() && !safeDriveUrl) {
+    return { success: false, error: 'O link do botão de download deve começar com https:// ou http://.' };
+  }
+
+  const safeExtraLinks: GameExtraLink[] = (input.extraLinks || [])
+    .slice(0, 15)
+    .map((item) => ({
+      name: item.name.trim().slice(0, 150),
+      url: sanitizeSafeUrl(item.url, false),
+      ...(item.description?.trim() ? { description: item.description.trim().slice(0, 300) } : {}),
+    }))
+    .filter((item) => item.name && item.url);
+
+  const gameId =
+    input.id && /^[a-zA-Z0-9_-]{1,128}$/.test(input.id) ? input.id : slugifyGameId(realName);
+  const nowIso = new Date().toISOString();
+
+  const payload: Record<string, any> = {
+    title,
+    realName,
+    platform,
+    category: input.category === 'homebrew' ? 'homebrew' : 'game',
+    driveUrl: safeDriveUrl,
+    coverUrl: safeCoverUrl,
+    developer: (input.developer || '').trim().slice(0, 150),
+    description: (input.description || '').trim().slice(0, 1000),
+    instructions: (input.instructions || '').trim().slice(0, 500),
+    primaryDownloadLabel: (input.primaryDownloadLabel || '').trim().slice(0, 150),
+    primaryDownloadNote: (input.primaryDownloadNote || '').trim().slice(0, 300),
+    extraLinks: safeExtraLinks,
+    likes: typeof input.likes === 'number' && input.likes >= 0 ? Math.floor(input.likes) : 0,
+    downloads: typeof input.downloads === 'number' && input.downloads >= 0 ? Math.floor(input.downloads) : 0,
+    isDeleted: false,
+    createdByAdmin: input.createdByAdmin ?? !input.id,
+    createdAt: input.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  try {
+    const gameRef = doc(db, 'games', gameId);
+    await setDoc(gameRef, payload);
+    return { success: true, id: gameId };
+  } catch (err) {
+    if (isQuotaError(err)) {
+      isWriteQuotaExceeded = true;
+      return { success: false, error: 'Limite diário de gravações do banco atingido.' };
+    }
+    try {
+      handleFirestoreError(err, OperationType.WRITE, `games/${gameId}`);
+    } catch (wrapped) {
+      return {
+        success: false,
+        error: wrapped instanceof Error ? wrapped.message : 'Erro ao salvar jogo no catálogo.',
+      };
+    }
+  }
+}
+
+export async function setAdminGameDeleted(
+  game: GameItem,
+  isDeleted: boolean
+): Promise<{ success: boolean; error?: string }> {
+  if (isWriteQuotaExceeded) {
+    return { success: false, error: 'Limite diário de gravações do banco atingido.' };
+  }
+  const nowIso = new Date().toISOString();
+  const safeExtraLinks: GameExtraLink[] = (game.extraLinks || [])
+    .slice(0, 15)
+    .map((item) => ({
+      name: item.name.trim().slice(0, 150),
+      url: sanitizeSafeUrl(item.url, false),
+      ...(item.description?.trim() ? { description: item.description.trim().slice(0, 300) } : {}),
+    }))
+    .filter((item) => item.name && item.url);
+
+  const payload: Record<string, any> = {
+    title: (game.title || game.realName).slice(0, 200),
+    realName: game.realName.slice(0, 150),
+    platform: (game.platform || 'PS5').slice(0, 30),
+    category: game.category === 'homebrew' ? 'homebrew' : 'game',
+    driveUrl: game.driveUrl || '',
+    coverUrl: game.coverUrl,
+    developer: (game.developer || '').slice(0, 150),
+    description: (game.description || '').slice(0, 1000),
+    instructions: (game.instructions || '').slice(0, 500),
+    primaryDownloadLabel: (game.primaryDownloadLabel || '').slice(0, 150),
+    primaryDownloadNote: (game.primaryDownloadNote || '').slice(0, 300),
+    extraLinks: safeExtraLinks,
+    likes: Math.max(0, Math.floor(game.likes || 0)),
+    downloads: Math.max(0, Math.floor(game.downloads || 0)),
+    isDeleted,
+    createdByAdmin: game.createdByAdmin === true,
+    createdAt: game.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  try {
+    const gameRef = doc(db, 'games', game.id);
+    await setDoc(gameRef, payload);
+    return { success: true };
+  } catch (err) {
+    if (isQuotaError(err)) {
+      isWriteQuotaExceeded = true;
+      return { success: false, error: 'Limite diário de gravações do banco atingido.' };
+    }
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Erro ao atualizar visibilidade do jogo.',
+    };
+  }
 }
 
 // Increment likes (usa merge para funcionar mesmo em títulos novos sem seed automático)

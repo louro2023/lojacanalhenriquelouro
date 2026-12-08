@@ -16,6 +16,7 @@ import {
   GameExtraLink,
   PARTNER_GAME_IDS,
   RAFAEL_PARTNER_CREDIT,
+  sanitizeSafeUrl,
 } from '../lib/firebase';
 
 interface DownloadModalProps {
@@ -59,6 +60,16 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
   const effectivePartnerCredit =
     partnerCredit || (PARTNER_GAME_IDS.has(targetGameId) ? RAFAEL_PARTNER_CREDIT : undefined);
+  const safePrimaryDriveUrl = sanitizeSafeUrl(targetDriveUrl || '', false);
+  const safePartnerUrl = effectivePartnerCredit?.url
+    ? sanitizeSafeUrl(effectivePartnerCredit.url, false)
+    : '';
+  const safeExtraLinks = (extraLinks || [])
+    .map((extra) => ({
+      ...extra,
+      url: sanitizeSafeUrl(extra.url || '', false),
+    }))
+    .filter((extra) => !!extra.url);
 
   const handleDownloadClick = () => {
     setDownloadStarted(true);
@@ -66,13 +77,13 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
   };
 
   const handleCopyLink = async () => {
-    if (!targetDriveUrl) return;
+    if (!safePrimaryDriveUrl) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(targetDriveUrl);
+        await navigator.clipboard.writeText(safePrimaryDriveUrl);
       } else {
         const ta = document.createElement('textarea');
-        ta.value = targetDriveUrl;
+        ta.value = safePrimaryDriveUrl;
         document.body.appendChild(ta);
         ta.select();
         document.execCommand('copy');
@@ -135,7 +146,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
           </p>
         </div>
 
-        {effectivePartnerCredit && (
+        {effectivePartnerCredit && safePartnerUrl && (
           <div className="p-3.5 mb-4 rounded-xl bg-[#0a0d14] border border-red-500/35 text-center">
             <div className="flex items-center justify-center gap-1.5 text-rose-300 font-semibold text-xs mb-1">
               <Youtube className="w-4 h-4 text-red-500 fill-red-500 shrink-0" />
@@ -146,7 +157,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
               <strong className="text-white">{effectivePartnerCredit.name}</strong>.
             </p>
             <a
-              href={effectivePartnerCredit.url}
+              href={safePartnerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 touch-manipulation"
@@ -171,9 +182,9 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
         )}
 
         <div className="w-full space-y-2.5">
-          {targetDriveUrl ? (
+          {safePrimaryDriveUrl ? (
             <a
-              href={targetDriveUrl}
+              href={safePrimaryDriveUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleDownloadClick}
@@ -197,12 +208,12 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
             </div>
           )}
 
-          {extraLinks && extraLinks.length > 0 && (
+          {safeExtraLinks.length > 0 && (
             <div className="space-y-2 pt-1 pb-1">
               <span className="text-xs font-semibold text-slate-300 block text-left">
                 Opções e Arquivos Adicionais
               </span>
-              {extraLinks.map((extra, idx) => (
+              {safeExtraLinks.map((extra, idx) => (
                 <a
                   key={idx}
                   href={extra.url}
@@ -226,7 +237,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
             </div>
           )}
 
-          {targetDriveUrl && (
+          {safePrimaryDriveUrl && (
             <button
               type="button"
               onClick={handleCopyLink}

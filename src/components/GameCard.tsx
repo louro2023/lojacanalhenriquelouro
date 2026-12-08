@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Heart, Sparkles } from 'lucide-react';
-import { GameItem, likeGame, PARTNER_GAME_IDS, RAFAEL_PARTNER_CREDIT } from '../lib/firebase';
+import { GameItem, likeGame, PARTNER_GAME_IDS, RAFAEL_PARTNER_CREDIT, sanitizeSafeUrl } from '../lib/firebase';
 import {
   getCurrentAffiliateLink,
   advanceAffiliateLink,
@@ -46,6 +46,8 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
     }
   };
 
+  const safeCoverUrl = sanitizeSafeUrl(game.coverUrl || '', true);
+
   return (
     <article className="group w-full rounded-2xl bg-[#121722] border border-white/10 hover:border-[#0070d1] hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
       {/* Cover Art Area (65-75% visual focus, clean unobstructed artwork) */}
@@ -57,9 +59,9 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
         className="relative block w-full aspect-[3/4] bg-[#0a0d14] overflow-hidden cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0070d1]"
         title={`Baixar ${game.realName}`}
       >
-        {!imgError ? (
+        {!imgError && safeCoverUrl ? (
           <img
-            src={game.coverUrl}
+            src={safeCoverUrl}
             alt={game.realName}
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
