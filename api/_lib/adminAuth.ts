@@ -120,6 +120,9 @@ export function getAdminAuthStatus() {
     needsSetup: !envCreds && !claimedAdmin,
     storageWritable: !isVercel,
     platform: isVercel ? 'vercel' : 'node',
+    vercelEnv: process.env.VERCEL_ENV || '',
+    hasAdminUsernameEnv: Boolean((process.env.ADMIN_USERNAME || '').trim()),
+    hasAdminPasswordEnv: Boolean((process.env.ADMIN_PASSWORD || '').trim()),
   };
 }
 

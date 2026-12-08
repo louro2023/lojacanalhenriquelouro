@@ -49,6 +49,12 @@ async function startServer() {
     })
   );
 
+  // Prevent caching on admin API routes
+  app.use('/api/admin', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    next();
+  });
+
   // Admin auth status (checks if configured via env or first-run setup needed)
   app.get('/api/admin/status', (_req: Request, res: Response) => {
     res.json(getAdminAuthStatus());

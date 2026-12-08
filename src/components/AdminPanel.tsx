@@ -79,6 +79,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [storageWritable, setStorageWritable] = useState(true);
   const [serverPlatform, setServerPlatform] = useState<'node' | 'vercel'>('node');
+  const [vercelEnv, setVercelEnv] = useState('');
+  const [hasAdminUsernameEnv, setHasAdminUsernameEnv] = useState(false);
+  const [hasAdminPasswordEnv, setHasAdminPasswordEnv] = useState(false);
 
   // Login / First-run setup form
   const [loginUser, setLoginUser] = useState('admin');
@@ -110,6 +113,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       try {
         const res = await fetch(url, {
           credentials: 'same-origin',
+          cache: 'no-store',
           ...init,
         });
         const contentType = res.headers.get('content-type') || '';
@@ -176,8 +180,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       needsSetup?: boolean;
       storageWritable?: boolean;
       platform?: string;
+      vercelEnv?: string;
+      hasAdminUsernameEnv?: boolean;
+      hasAdminPasswordEnv?: boolean;
       error?: string;
-    }>('/api/admin/status');
+    }>(`/api/admin/status?t=${Date.now()}`);
     if (!result.ok || !result.data) {
       setAuthStatusError(
         result.errorText || 'Não foi possível verificar o servidor de autenticação.'
@@ -188,6 +195,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     setNeedsSetup(result.data.needsSetup === true);
     setStorageWritable(result.data.storageWritable !== false);
     setServerPlatform(result.data.platform === 'vercel' ? 'vercel' : 'node');
+    setVercelEnv(result.data.vercelEnv || '');
+    setHasAdminUsernameEnv(result.data.hasAdminUsernameEnv === true);
+    setHasAdminPasswordEnv(result.data.hasAdminPasswordEnv === true);
     setAuthStatusLoading(false);
   };
 
@@ -539,11 +549,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           </p>
 
           {needsSetup && serverPlatform === 'vercel' && !authStatusLoading && !authStatusError && (
-            <div className="p-3 mb-4 rounded-xl bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs leading-relaxed">
-              Na Vercel, adicione <strong className="text-white">ADMIN_USERNAME</strong> e{' '}
-              <strong className="text-white">ADMIN_PASSWORD</strong> em{' '}
-              <strong className="text-white">Settings → Environment Variables</strong> e faça um{' '}
-              <strong className="text-white">Redeploy</strong> para manter o login fixo em todas as funções.
+            <div className="p-3.5 mb-4 rounded-xl bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs leading-relaxed space-y-1.5">
+              <p>
+                Ambiente Vercel atual:{' '}
+                <strong className="text-white">{vercelEnv || 'production'}</strong> ·{' '}
+                <code className="text-white">ADMIN_USERNAME</code>:{' '}
+                <strong>{hasAdminUsernameEnv ? 'ok' : 'ausente'}</strong> ·{' '}
+                <code className="text-white">ADMIN_PASSWORD</code>:{' '}
+                <strong>{hasAdminPasswordEnv ? 'ok' : 'ausente neste deploy'}</strong>.
+              </p>
+              <p>
+                Na Vercel, confira se os nomes exatos estão em{' '}
+                <strong className="text-white">Settings → Environment Variables</strong> com{' '}
+                <strong className="text-white">Production</strong> marcado e faça um novo{' '}
+                <strong className="text-white">Redeploy</strong> em{' '}
+                <strong className="text-white">Deployments</strong> (sem reutilizar cache antigo).
+              </p>
+              <button
+                type="button"
+                onClick={() => void checkAdminStatus()}
+                className="text-sky-300 hover:text-white font-semibold underline cursor-pointer"
+              >
+                Verificar novamente agora
+              </button>
             </div>
           )}
 
