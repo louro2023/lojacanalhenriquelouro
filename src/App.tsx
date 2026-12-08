@@ -308,7 +308,7 @@ export default function App() {
     <div className="min-h-screen bg-[#0a0d14] text-slate-100 flex flex-col">
       {/* PlayStation Store Top Bar (3-Zone Contract) */}
       <header className="w-full h-16 border-b border-white/10 bg-[#0a0d14]/95 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-6">
           {/* Zone 1: Single-line Brand */}
           <a
             href="#loja"
@@ -317,15 +317,15 @@ export default function App() {
               setActiveTab('games');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0 group"
+            className="flex items-center gap-2 sm:gap-3 whitespace-nowrap shrink-0 group min-w-0"
           >
             <img
               src={LOGO_PATH}
               alt="Logo Canal Henrique Louro"
-              className="w-9 h-9 rounded-full border border-white/20 object-cover shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/20 object-cover shrink-0"
             />
-            <span className="text-sm sm:text-base font-bold tracking-tight text-white">
-              Henrique Louro Store
+            <span className="text-xs sm:text-base font-bold tracking-tight text-white">
+              Henrique Louro<span className="hidden sm:inline"> Store</span>
             </span>
           </a>
 
@@ -381,12 +381,21 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: 1 Primary CTA */}
-          <div className="shrink-0">
+          {/* Zone 3: Mobile Admin + Primary CTA */}
+          <div className="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={openAdminView}
+              aria-label="Abrir Área Administrativa"
+              className="md:hidden px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-semibold text-xs transition-all inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Lock className="w-3 h-3 text-sky-400 shrink-0" />
+              <span>Admin</span>
+            </button>
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
-              className="px-4 py-2 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Heart className="w-3.5 h-3.5 fill-white shrink-0" />
               <span>Apoiar (PIX)</span>
