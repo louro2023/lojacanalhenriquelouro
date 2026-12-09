@@ -122,7 +122,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
           </div>
 
           {/* Title */}
-          <h3 className="text-xs sm:text-base font-bold"font-bold text-white leading-snug line-clamp-2">
+          <h3 className="text-xs sm:text-base font-bold text-white leading-snug line-clamp-2">
             {game.realName}
           </h3>
 
