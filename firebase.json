@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-playzonegameswol-b458d5ce-43ef-4e08-bcb3-342b1c7b5e0e",
+      "rules": "firestore.rules"
+    }
+  ]
+}

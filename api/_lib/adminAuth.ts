@@ -3,17 +3,12 @@ import type { IncomingMessage } from 'node:http';
 
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
-// Ephemeral fallback signing key when SESSION_SECRET is unset (never stored in files)
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-
-interface ClaimedAdminRecord {
-  username: string;
-  salt: string;
-  hashHex: string;
+// All instances must share the same secret in Vercel environment variables.
+function sessionSecret(): string {
+  const secret = process.env.SESSION_SECRET || '';
+  if (secret.length < 32) throw new Error('Configure SESSION_SECRET com pelo menos 32 caracteres.');
+  return secret;
 }
-
-// One-time first-run admin credential claim when env secret is unset
-let claimedAdmin: ClaimedAdminRecord | null = null;
 
 function sha256Digest(value: string): Buffer {
   return crypto.createHash('sha256').update(value, 'utf8').digest();
@@ -23,23 +18,22 @@ export function timingSafeStringEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(sha256Digest(a), sha256Digest(b));
 }
 
-export function getEnvAdminCredentials(): { username: string; password: string } | null {
-  const password = (process.env.ADMIN_PASSWORD || '').trim();
-  if (!password) return null;
-  const username = (process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
-  return { username, password };
-}
-
-function hashPasswordScrypt(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-function verifyClaimedPassword(password: string, record: ClaimedAdminRecord): boolean {
-  const candidateHex = hashPasswordScrypt(password, record.salt);
-  const candidateBuf = Buffer.from(candidateHex, 'hex');
-  const storedBuf = Buffer.from(record.hashHex, 'hex');
-  if (candidateBuf.length !== storedBuf.length) return false;
-  return crypto.timingSafeEqual(candidateBuf, storedBuf);
+export function getEnvAdminCredentials(): { username: string; password: string }[] {
+  if (process.env.ADMIN_USERS) {
+    try {
+      const users: unknown = JSON.parse(process.env.ADMIN_USERS);
+      if (Array.isArray(users) && users.length > 0 && users.length <= 30 &&
+          users.every(user => user && typeof user.username === 'string' &&
+            /^[a-zA-Z0-9_.-]{3,32}$/.test(user.username) &&
+            typeof user.password === 'string' && user.password.length >= 12 && user.password.length <= 128) &&
+          new Set(users.map(user => user.username)).size === users.length) return users;
+    } catch { /* Invalid configuration fails closed. */ }
+    return [];
+  }
+  const password = process.env.ADMIN_PASSWORD || '';
+  const username = (process.env.ADMIN_USERNAME || 'admin').trim();
+  return password.length >= 12 && password.length <= 128 && /^[a-zA-Z0-9_.-]{3,32}$/.test(username)
+    ? [{ username, password }] : [];
 }
 
 export interface SessionPayload {
@@ -59,20 +53,21 @@ export function signAdminToken(username: string): string {
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', sessionSecret())
     .update(payloadB64)
     .digest('base64url');
   return `${payloadB64}.${sig}`;
 }
 
 export function verifyAdminToken(token: string): SessionPayload | null {
+  if ((process.env.SESSION_SECRET || '').length < 32) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, providedSig] = parts;
   if (!payloadB64 || !providedSig) return null;
 
   const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', sessionSecret())
     .update(payloadB64)
     .digest('base64url');
 
@@ -86,7 +81,8 @@ export function verifyAdminToken(token: string): SessionPayload | null {
       decoded.role !== 'admin' ||
       typeof decoded.sub !== 'string' ||
       typeof decoded.exp !== 'number' ||
-      decoded.exp <= Date.now()
+      decoded.exp <= Date.now() ||
+      !getEnvAdminCredentials().some(user => user.username === decoded.sub)
     ) {
       return null;
     }
@@ -113,59 +109,20 @@ export function verifyBearerHeader(authHeader: string | undefined): {
 }
 
 export function getAdminAuthStatus() {
-  const envCreds = getEnvAdminCredentials();
+  const configured = getEnvAdminCredentials().length > 0 && (process.env.SESSION_SECRET || '').length >= 32;
   const isVercel = process.env.VERCEL === '1';
   return {
-    configuredViaEnv: !!envCreds,
-    needsSetup: !envCreds && !claimedAdmin,
+    configuredViaEnv: configured,
+    needsSetup: false,
     storageWritable: !isVercel,
     platform: isVercel ? 'vercel' : 'node',
-    vercelEnv: process.env.VERCEL_ENV || '',
-    hasAdminUsernameEnv: Boolean((process.env.ADMIN_USERNAME || '').trim()),
-    hasAdminPasswordEnv: Boolean((process.env.ADMIN_PASSWORD || '').trim()),
+    ...(!configured ? { error: 'Configure ADMIN_USERNAME, ADMIN_PASSWORD (mínimo 12 caracteres) e SESSION_SECRET (mínimo 32 caracteres) no servidor e faça um novo deploy. Para vários administradores, use ADMIN_USERS.' } : {}),
   };
 }
 
-export function setupInitialAdmin(usernameRaw: unknown, passwordRaw: unknown): {
-  status: number;
-  body: Record<string, unknown>;
-} {
-  if (getEnvAdminCredentials() || claimedAdmin) {
-    return {
-      status: 409,
-      body: { error: 'O acesso administrativo já foi configurado.' },
-    };
-  }
-
-  const username = typeof usernameRaw === 'string' ? usernameRaw.trim() : '';
-  const password = typeof passwordRaw === 'string' ? passwordRaw : '';
-
-  if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(username)) {
-    return {
-      status: 400,
-      body: { error: 'Usuário inválido. Use de 3 a 32 caracteres alfanuméricos.' },
-    };
-  }
-  if (password.length < 6 || password.length > 128) {
-    return {
-      status: 400,
-      body: { error: 'A senha deve ter entre 6 e 128 caracteres.' },
-    };
-  }
-
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hashHex = hashPasswordScrypt(password, salt);
-  claimedAdmin = { username, salt, hashHex };
-
-  const token = signAdminToken(username);
-  return {
-    status: 201,
-    body: {
-      token,
-      username,
-      expiresInMs: SESSION_TTL_MS,
-    },
-  };
+// Credentials must never be claimed through a public first-run endpoint.
+export function setupInitialAdmin(_username: unknown, _password: unknown) {
+  return { status: 403, body: { error: 'Configure os administradores nas variáveis de ambiente da hospedagem.' } };
 }
 
 export function loginAdmin(usernameRaw: unknown, passwordRaw: unknown): {
@@ -174,55 +131,21 @@ export function loginAdmin(usernameRaw: unknown, passwordRaw: unknown): {
 } {
   const username = typeof usernameRaw === 'string' ? usernameRaw.trim() : '';
   const password = typeof passwordRaw === 'string' ? passwordRaw : '';
-
-  if (!username || !password) {
-    return {
-      status: 400,
-      body: { error: 'Informe usuário e senha.' },
-    };
+  const users = getEnvAdminCredentials();
+  if (!users.length || (process.env.SESSION_SECRET || '').length < 32) {
+    return { status: 503, body: { error: 'Acesso administrativo não configurado no servidor.' } };
   }
-
-  const envCreds = getEnvAdminCredentials();
-  if (envCreds) {
-    const userMatch = timingSafeStringEqual(username, envCreds.username);
-    const passMatch = timingSafeStringEqual(password, envCreds.password);
-    if (!userMatch || !passMatch) {
-      return {
-        status: 401,
-        body: { error: 'Usuário ou senha inválidos.' },
-      };
-    }
-    const token = signAdminToken(envCreds.username);
-    return {
-      status: 200,
-      body: { token, username: envCreds.username, expiresInMs: SESSION_TTL_MS },
-    };
+  if (!username || !password || username.length > 32 || password.length > 128) {
+    return { status: 400, body: { error: 'Informe usuário e senha válidos.' } };
   }
-
-  if (!claimedAdmin) {
-    return {
-      status: 409,
-      body: {
-        error: 'Administrador ainda não configurado. Defina o acesso inicial.',
-        needsSetup: true,
-      },
-    };
+  let matched: string | null = null;
+  for (const user of users) {
+    const userMatch = timingSafeStringEqual(username, user.username);
+    const passMatch = timingSafeStringEqual(password, user.password);
+    if (userMatch && passMatch) matched = user.username;
   }
-
-  const userMatch = timingSafeStringEqual(username, claimedAdmin.username);
-  const passMatch = verifyClaimedPassword(password, claimedAdmin);
-  if (!userMatch || !passMatch) {
-    return {
-      status: 401,
-      body: { error: 'Usuário ou senha inválidos.' },
-    };
-  }
-
-  const token = signAdminToken(claimedAdmin.username);
-  return {
-    status: 200,
-    body: { token, username: claimedAdmin.username, expiresInMs: SESSION_TTL_MS },
-  };
+  if (!matched) return { status: 401, body: { error: 'Usuário ou senha inválidos.' } };
+  return { status: 200, body: { token: signAdminToken(matched), username: matched, expiresInMs: SESSION_TTL_MS } };
 }
 
 export function detectImageExtension(buffer: Buffer, mimeType: string): 'jpg' | 'png' | 'webp' | null {
@@ -259,9 +182,15 @@ export async function readJsonBody(
   maxBytes: number
 ): Promise<{ ok: true; data: Record<string, any> } | { ok: false; status: number; error: string }> {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    if (Buffer.byteLength(JSON.stringify(req.body), 'utf8') > maxBytes) {
+      return { ok: false, status: 413, error: 'Requisição acima do limite permitido.' };
+    }
     return { ok: true, data: req.body as Record<string, any> };
   }
   if (typeof req.body === 'string') {
+    if (Buffer.byteLength(req.body, 'utf8') > maxBytes) {
+      return { ok: false, status: 413, error: 'Requisição acima do limite permitido.' };
+    }
     try {
       const parsed = JSON.parse(req.body);
       if (parsed && typeof parsed === 'object') {

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import adminGamesHandler from './api/admin/games.ts';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
@@ -53,6 +54,10 @@ async function startServer() {
   app.use('/api/admin', (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     next();
+  });
+
+  app.post('/api/admin/games', express.json({ limit: '64kb' }), (req, res) => {
+    void adminGamesHandler(req, res);
   });
 
   // Admin auth status (checks if configured via env or first-run setup needed)

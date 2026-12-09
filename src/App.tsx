@@ -169,9 +169,9 @@ export default function App() {
         // ignore
       }
 
+      setIsAdminView(false);
       const pendingId = readPendingGameId();
       if (pendingId) {
-        setIsAdminView(false);
         setIsSiteUnlocked(true);
         const matched = games.find((g) => g.id === pendingId);
         if (matched) {
@@ -627,6 +627,7 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>PlayStation 5</span>
           </div>
+          <a href="#admin" className="text-slate-400 hover:text-white transition-colors">Administrador</a>
           <button
             type="button"
             onClick={() => setIsSupportModalOpen(true)}

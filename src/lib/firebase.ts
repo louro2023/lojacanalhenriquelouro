@@ -1146,8 +1146,19 @@ export interface SaveAdminGameInput {
   createdByAdmin?: boolean;
 }
 
+async function writeAdminGame(token: string, id: string, game: Record<string, unknown>): Promise<{ success: boolean; id?: string; error?: string }> {
+  const response = await fetch('/api/admin/games', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ id, game }),
+  });
+  const result = await response.json();
+  return response.ok ? { success: true, id: result.id } : { success: false, error: result.error || 'Não foi possível salvar. Entre novamente se a sessão expirou.' };
+}
+
 export async function saveAdminGame(
-  input: SaveAdminGameInput
+  input: SaveAdminGameInput,
+  adminToken: string
 ): Promise<{ success: boolean; id?: string; error?: string }> {
   if (isWriteQuotaExceeded) {
     return { success: false, error: 'Limite diário de gravações do banco atingido.' };
@@ -1204,9 +1215,7 @@ export async function saveAdminGame(
   };
 
   try {
-    const gameRef = doc(db, 'games', gameId);
-    await setDoc(gameRef, payload);
-    return { success: true, id: gameId };
+    return await writeAdminGame(adminToken, gameId, payload);
   } catch (err) {
     if (isQuotaError(err)) {
       isWriteQuotaExceeded = true;
@@ -1225,7 +1234,8 @@ export async function saveAdminGame(
 
 export async function setAdminGameDeleted(
   game: GameItem,
-  isDeleted: boolean
+  isDeleted: boolean,
+  adminToken: string
 ): Promise<{ success: boolean; error?: string }> {
   if (isWriteQuotaExceeded) {
     return { success: false, error: 'Limite diário de gravações do banco atingido.' };
@@ -1262,9 +1272,7 @@ export async function setAdminGameDeleted(
   };
 
   try {
-    const gameRef = doc(db, 'games', game.id);
-    await setDoc(gameRef, payload);
-    return { success: true };
+    return await writeAdminGame(adminToken, game.id, payload);
   } catch (err) {
     if (isQuotaError(err)) {
       isWriteQuotaExceeded = true;

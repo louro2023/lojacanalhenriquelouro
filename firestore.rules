@@ -105,11 +105,11 @@ service cloud.firestore {
     match /games/{gameId} {
       allow get: if isValidId(gameId);
       allow list: if true;
-      allow create: if isValidId(gameId) && (isValidGame(incoming()) || isValidLikesOnlyGameDoc(incoming()));
-      allow update: if isValidId(gameId) && (
-        (incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && incoming().likes is int && incoming().likes >= 0) ||
-        (isValidGame(incoming()) && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt))
-      );
+      // Catalog mutations are performed exclusively by the authenticated server API.
+      allow create: if isValidId(gameId) && isValidLikesOnlyGameDoc(incoming());
+      allow update: if isValidId(gameId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['likes']) &&
+        incoming().likes is int && incoming().likes == existing().get('likes', 0) + 1;
       allow delete: if false;
     }
 

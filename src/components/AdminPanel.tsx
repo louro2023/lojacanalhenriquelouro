@@ -192,6 +192,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       setAuthStatusLoading(false);
       return;
     }
+    if (result.data.error) {
+      setAuthStatusError(result.data.error);
+      setAuthStatusLoading(false);
+      return;
+    }
     setNeedsSetup(result.data.needsSetup === true);
     setStorageWritable(result.data.storageWritable !== false);
     setServerPlatform(result.data.platform === 'vercel' ? 'vercel' : 'node');
@@ -444,7 +449,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       downloads: formState.downloads,
       createdAt: formState.createdAt,
       createdByAdmin: formState.createdByAdmin,
-    });
+    }, adminToken!);
     setSavingGame(false);
 
     if (!res.success) {
@@ -464,7 +469,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
 
   const handleToggleDeleted = async (game: GameItem) => {
     const nextDeleted = !game.isDeleted;
-    const res = await setAdminGameDeleted(game, nextDeleted);
+    const res = await setAdminGameDeleted(game, nextDeleted, adminToken!);
     if (!res.success) {
       setFeedback({
         type: 'error',
