@@ -49,7 +49,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
   const safeCoverUrl = sanitizeSafeUrl(game.coverUrl || '', true);
 
   return (
-    <article className="group w-full rounded-2xl bg-[#121722] border border-white/10 hover:border-[#0070d1] hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+    <article className="group w-full rounded-xl sm:rounded-2xl bg-[#121722] border border-white/10 hover:border-[#0070d1] hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
       {/* Cover Art Area (65-75% visual focus, clean unobstructed artwork) */}
       <a
         href={affiliateUrl}
@@ -91,7 +91,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
       </a>
 
       {/* Card Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3 text-left">
+      <div className="p-2 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3 text-left">
         <div>
           {/* Clean Unboxed Metadata Line + Likes */}
           <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-1.5">
@@ -122,7 +122,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
           </div>
 
           {/* Title */}
-          <h3 className="text-base font-bold text-white leading-snug line-clamp-2">
+          <h3 className="text-xs sm:text-base font-bold"font-bold text-white leading-snug line-clamp-2">
             {game.realName}
           </h3>
 
@@ -135,15 +135,15 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
 
           {/* Description */}
           {game.description && (
-            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
+            <p className="hidden sm:block text-xs text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
               {game.description}
             </p>
           )}
         </div>
 
-        <div className="pt-2 border-t border-white/10 space-y-2.5">
+        <div className="pt-1.5 sm:pt-2 border-t border-white/10 space-y-2 sm:space-y-2.5">
           {/* Quiet Password / Install Hint */}
-          <p className="text-[11px] text-slate-400 leading-snug truncate" title="A senha para descompactar podem ser SuperPSX ou DLPSGAME.COM OU [DLPSGAME.COM]">
+          <p className="hidden sm:block text-[11px] text-slate-400 leading-snug truncate" title="A senha para descompactar podem ser SuperPSX ou DLPSGAME.COM OU [DLPSGAME.COM]">
             {isHomebrew && game.instructions
               ? game.instructions
               : 'Senha: SuperPSX / DLPSGAME.COM'}
@@ -155,10 +155,10 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onDownload }) => {
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleDownloadTrigger}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#0070d1] hover:bg-[#1a82dc] active:scale-[0.98] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            className="w-full py-2 sm:py-2.5 px-2 sm:px-4 rounded-lg sm:rounded-xl bg-[#0070d1] hover:bg-[#1a82dc] active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Fazer Download</span>
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="sm:hidden">Baixar</span><span className="hidden sm:inline">Fazer Download</span>
           </a>
         </div>
       </div>
