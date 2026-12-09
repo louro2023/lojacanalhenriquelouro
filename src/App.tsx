@@ -359,7 +359,7 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Primary CTA */}
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
@@ -368,6 +368,7 @@ export default function App() {
               <Heart className="w-3.5 h-3.5 fill-white shrink-0" />
               <span>Apoiar (PIX)</span>
             </button>
+            <a href="#admin" className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 hover:border-white/40 hover:bg-white/5 text-slate-200 font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">Área Administração</a>
           </div>
         </div>
       </header>
