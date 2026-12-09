@@ -560,7 +560,7 @@ export default function App() {
 
         {/* PlayStation Store Catalog Grid */}
         {filteredGames.length > 0 ? (
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
+          <div className="w-full grid grid-cols-3 gap-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 items-stretch">
             {filteredGames.map((game) => (
               <GameCard key={game.id} game={game} onDownload={handleGameAction} />
             ))}
