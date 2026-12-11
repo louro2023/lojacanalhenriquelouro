@@ -336,11 +336,7 @@ export default function App() {
                   : 'text-slate-400 border-transparent hover:text-white'
               }`}
             >
-              Homebrew e Payloads
-              <span className="hidden xl:inline text-slate-400 font-normal">
-                {' '}
-                (arquivos mostrados nos vídeos)
-              </span>
+              Arquivo dos Vídeos
             </button>
             <a
               href="#peca-seu-game"
@@ -411,7 +407,7 @@ export default function App() {
                 className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <span>
-                  Homebrew e Payloads (arquivos mostrados nos vídeos) ({homebrewCatalog.length})
+                  Arquivo dos Vídeos ({homebrewCatalog.length})
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
@@ -466,7 +462,7 @@ export default function App() {
                 }`}
               >
                 <Wrench className="w-4 h-4 shrink-0" />
-                <span>Homebrew e Payloads (arquivos mostrados nos vídeos)</span>
+                <span>Arquivo dos Vídeos</span>
                 <span
                   className={`text-xs ${
                     activeTab === 'homebrew' ? 'text-sky-100' : 'text-slate-500'
@@ -515,7 +511,7 @@ export default function App() {
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 {activeTab === 'homebrew'
-                  ? 'Homebrew e Payloads (arquivos mostrados nos vídeos)'
+                  ? 'Arquivo dos Vídeos'
                   : 'Jogos Disponíveis para PS5'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
@@ -543,7 +539,7 @@ export default function App() {
                       Ver {otherTabMatchCount} em{' '}
                       {activeTab === 'homebrew'
                         ? 'Jogos PS5'
-                        : 'Homebrew e Payloads (arquivos mostrados nos vídeos)'}{' '}
+                        : 'Arquivo dos Vídeos'}{' '}
                       →
                     </button>
                   )}
@@ -574,7 +570,7 @@ export default function App() {
             <p className="text-sm text-slate-400 mb-5">
               Não encontramos correspondência para &quot;{searchQuery.trim()}&quot; em{' '}
               {activeTab === 'homebrew'
-                ? 'Homebrew e Payloads (arquivos mostrados nos vídeos)'
+                ? 'Arquivo dos Vídeos'
                 : 'Jogos PS5'}
               .
             </p>
@@ -590,7 +586,7 @@ export default function App() {
                   Ver {otherTabMatchCount} em{' '}
                   {activeTab === 'homebrew'
                     ? 'Jogos PS5'
-                    : 'Homebrew e Payloads (arquivos mostrados nos vídeos)'}
+                    : 'Arquivo dos Vídeos'}
                 </button>
               )}
               <button
