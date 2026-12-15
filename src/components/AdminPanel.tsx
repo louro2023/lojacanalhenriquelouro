@@ -431,26 +431,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     }
 
     setSavingGame(true);
-    const res = await saveAdminGame({
-      id: formState.id,
-      realName: formState.realName,
-      title: formState.title,
-      platform: formState.platform,
-      category: formState.category,
-      developer: formState.developer,
-      description: formState.description,
-      instructions: formState.instructions,
-      coverUrl: formState.coverUrl,
-      driveUrl: formState.driveUrl,
-      primaryDownloadLabel: formState.primaryDownloadLabel,
-      primaryDownloadNote: formState.primaryDownloadNote,
-      extraLinks: formState.extraLinks,
-      likes: formState.likes,
-      downloads: formState.downloads,
-      createdAt: formState.createdAt,
-      createdByAdmin: formState.createdByAdmin,
-    }, adminToken!);
-    setSavingGame(false);
+    let res;
+    try {
+      res = await saveAdminGame({
+        id: formState.id,
+        realName: formState.realName,
+        title: formState.title,
+        platform: formState.platform,
+        category: formState.category,
+        developer: formState.developer,
+        description: formState.description,
+        instructions: formState.instructions,
+        coverUrl: formState.coverUrl,
+        driveUrl: formState.driveUrl,
+        primaryDownloadLabel: formState.primaryDownloadLabel,
+        primaryDownloadNote: formState.primaryDownloadNote,
+        extraLinks: formState.extraLinks,
+        likes: formState.likes,
+        downloads: formState.downloads,
+        createdAt: formState.createdAt,
+        createdByAdmin: formState.createdByAdmin,
+      }, adminToken!);
+    } catch {
+      res = { success: false, error: 'Erro inesperado ao salvar. Tente novamente.' };
+    } finally {
+      setSavingGame(false);
+    }
 
     if (!res.success) {
       setFormError(res.error || 'Não foi possível salvar o jogo.');
