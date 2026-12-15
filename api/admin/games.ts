@@ -36,7 +36,13 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     });
     send(200, { success: true, id: parsed.data.id });
   } catch (error) {
-    console.error('Admin catalog write failed:', (error as { code?: unknown }).code || 'configuration-or-database');
+    const code = (error as { code?: unknown }).code;
+    console.error('Admin catalog write failed:', code || 'configuration-or-database', (error as Error).message);
+    // Firestore gRPC code 8 = RESOURCE_EXHAUSTED: daily free quota exhausted.
+    if (code === 8 || code === 'resource-exhausted') {
+      send(503, { error: 'Limite diario do banco de dados atingido (quota do Firebase). Tente novamente apos a virada do dia ou faca upgrade do plano Firebase para Blaze.' });
+      return;
+    }
     send(503, { error: 'Nao foi possivel salvar no banco. Confira a conta de servico Firebase e as permissoes do servidor.' });
   }
 }
