@@ -118,6 +118,7 @@ function normalizeSearchText(value: string): string {
 export default function App() {
   const [games, setGames] = useState<GameItem[]>(INITIAL_GAMES);
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogPage, setCatalogPage] = useState(1);
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(() => {
     const pendingId = readPendingGameId();
     if (!pendingId) return null;
@@ -215,6 +216,26 @@ export default function App() {
       return searchable.includes(normalizedQuery);
     });
   }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
+
+  const GAMES_PER_PAGE = 40;
+  const totalPages = Math.max(1, Math.ceil(filteredGames.length / GAMES_PER_PAGE));
+  const safePage = Math.min(catalogPage, totalPages);
+  const pagedGames = filteredGames.slice(
+    (safePage - 1) * GAMES_PER_PAGE,
+    safePage * GAMES_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [activeTab, searchQuery]);
+
+  const goToPage = (page: number) => {
+    setCatalogPage(Math.min(Math.max(1, page), totalPages));
+    const catalogEl = document.getElementById('store-catalog');
+    if (catalogEl) {
+      catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const otherTabMatchCount = useMemo(() => {
     if (!normalizedQuery) return 0;
@@ -556,11 +577,54 @@ export default function App() {
 
         {/* PlayStation Store Catalog Grid */}
         {filteredGames.length > 0 ? (
-          <div className="w-full grid grid-cols-3 gap-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 items-stretch">
-            {filteredGames.map((game) => (
-              <GameCard key={game.id} game={game} onDownload={handleGameAction} />
-            ))}
-          </div>
+          <>
+            <div className="w-full grid grid-cols-3 gap-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 items-stretch">
+              {pagedGames.map((game) => (
+                <GameCard key={game.id} game={game} onDownload={handleGameAction} />
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginação do catálogo"
+                className="flex flex-wrap items-center justify-center gap-2 mt-10"
+              >
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage - 1)}
+                  disabled={safePage === 1}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  ← Anterior
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => goToPage(page)}
+                    aria-current={page === safePage ? 'page' : undefined}
+                    className={
+                      page === safePage
+                        ? 'min-w-10 px-3 py-2.5 rounded-xl bg-[#0070d1] text-white font-bold text-xs sm:text-sm cursor-pointer'
+                        : 'min-w-10 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer'
+                    }
+                  >
+                    {page}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage + 1)}
+                  disabled={safePage === totalPages}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  Próxima →
+                </button>
+                <span className="w-full text-center text-xs text-slate-400 mt-1">
+                  Página {safePage} de {totalPages} · {filteredGames.length} itens
+                </span>
+              </nav>
+            )}
+          </>
         ) : (
           <div className="w-full max-w-lg mx-auto rounded-2xl bg-[#121722] border border-white/10 p-8 text-center my-8">
             <Search className="w-9 h-9 text-slate-400 mx-auto mb-3" />
