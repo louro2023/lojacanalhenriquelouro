@@ -1147,13 +1147,28 @@ export interface SaveAdminGameInput {
 }
 
 async function writeAdminGame(token: string, id: string, game: Record<string, unknown>): Promise<{ success: boolean; id?: string; error?: string }> {
-  const response = await fetch('/api/admin/games', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ id, game }),
-  });
-  const result = await response.json();
-  return response.ok ? { success: true, id: result.id } : { success: false, error: result.error || 'Não foi possível salvar. Entre novamente se a sessão expirou.' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch('/api/admin/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ id, game }),
+      signal: controller.signal,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok && typeof result.error === 'string' && result.error.toLowerCase().includes('limite')) {
+      isWriteQuotaExceeded = true;
+    }
+    return response.ok ? { success: true, id: result.id } : { success: false, error: result.error || 'Não foi possível salvar. Entre novamente se a sessão expirou.' };
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') {
+      return { success: false, error: 'O servidor demorou demais para responder ao salvar. Verifique sua conexão e tente novamente; se persistir, o banco de dados pode estar fora do ar ou sem quota.' };
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function saveAdminGame(
