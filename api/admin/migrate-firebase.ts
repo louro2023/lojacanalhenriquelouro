@@ -93,6 +93,16 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   const imported: Record<string, number> = {};
   const errors: string[] = [];
 
+  // A REST publica do Firestore nega listagem (403) neste projeto, entao o
+  // painel admin (que ja le as colecoes pelo SDK) envia os dados no corpo.
+  const payload = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, any>;
+  const payloadDocs = (value: unknown): FirestoreDoc[] | null =>
+    Array.isArray(value)
+      ? value
+          .filter((item) => item && typeof item === 'object' && typeof item.id === 'string')
+          .map((item) => ({ id: item.id, data: item as Record<string, unknown> }))
+      : null;
+
   try {
     await ensureSchema();
   } catch (error) {
@@ -102,7 +112,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   const sql = getSql();
 
   try {
-    const games = await listCollection('games');
+    const games = payloadDocs(payload.games) ?? (await listCollection('games'));
     for (const { id, data } of games) {
       await sql`
         INSERT INTO games (id, data, likes, downloads, deleted, updated_at)
@@ -121,7 +131,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   }
 
   try {
-    const messages = await listCollection('supporterMessages');
+    const messages = payloadDocs(payload.supporterMessages) ?? (await listCollection('supporterMessages'));
     for (const { id, data } of messages) {
       const ts = typeof data.timestamp === 'string' ? data.timestamp : null;
       await sql`
@@ -137,7 +147,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   }
 
   try {
-    const requests = await listCollection('gameRequests');
+    const requests = payloadDocs(payload.gameRequests) ?? (await listCollection('gameRequests'));
     for (const { id, data } of requests) {
       const ts = typeof data.timestamp === 'string' ? data.timestamp : null;
       const status = ['voting', 'in_review', 'testing', 'added'].includes(String(data.status))
