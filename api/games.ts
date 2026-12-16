@@ -4,7 +4,7 @@ import {
   getSql,
   sendJson,
   databaseError,
-  PUBLIC_CACHE,
+  GAMES_CACHE,
   ID_PATTERN,
   type ApiRequest,
 } from './_lib/db.ts';
@@ -26,7 +26,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         downloads: row.downloads,
         isDeleted: row.deleted === true,
       }));
-      sendJson(res, 200, { games }, PUBLIC_CACHE);
+      sendJson(res, 200, { games }, GAMES_CACHE);
       return;
     }
 
