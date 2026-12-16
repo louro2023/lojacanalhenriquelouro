@@ -45,7 +45,7 @@ function poll<T>(
   fetcher: () => Promise<T>,
   onData: (data: T) => void,
   onFirstError: () => void,
-  intervalMs = 45000
+  intervalMs = 20000
 ) {
   let stopped = false;
   let succeeded = false;
