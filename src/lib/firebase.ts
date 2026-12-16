@@ -119,11 +119,29 @@ export interface GameItem {
   primaryDownloadNote?: string;
   instructions?: string;
   category?: 'game' | 'homebrew';
+  genre?: string;
   isDeleted?: boolean;
   createdByAdmin?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
+
+export const GAME_GENRES = [
+  'Ação',
+  'Aventura',
+  'RPG',
+  'Soulslike',
+  'Mundo Aberto',
+  'Tiro / FPS',
+  'Simulador',
+  'Corrida',
+  'Esporte',
+  'Luta',
+  'Plataforma',
+  'Terror',
+  'Estratégia',
+  'Outro',
+] as const;
 
 export const RAFAEL_PARTNER_CREDIT: PartnerCredit = {
   name: 'Rafael',
@@ -976,6 +994,7 @@ function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any>
     realName: typeof liveData.realName === 'string' && liveData.realName ? liveData.realName : initGame.realName,
     platform: typeof liveData.platform === 'string' && liveData.platform ? liveData.platform : initGame.platform,
     category: liveData.category === 'homebrew' || liveData.category === 'game' ? liveData.category : initGame.category,
+    genre: typeof liveData.genre === 'string' && liveData.genre ? liveData.genre : initGame.genre,
     driveUrl: typeof liveData.driveUrl === 'string' ? liveData.driveUrl : initGame.driveUrl,
     coverUrl: typeof liveData.coverUrl === 'string' && liveData.coverUrl ? liveData.coverUrl : initGame.coverUrl,
     developer: typeof liveData.developer === 'string' ? liveData.developer : initGame.developer,
@@ -1040,6 +1059,7 @@ export function subscribeGames(
             realName: data.realName,
             platform: data.platform || 'PS5',
             category: data.category === 'homebrew' ? 'homebrew' : 'game',
+            genre: typeof data.genre === 'string' ? data.genre : '',
             driveUrl: data.driveUrl || '',
             coverUrl: data.coverUrl,
             likes: typeof data.likes === 'number' ? data.likes : 0,
@@ -1103,6 +1123,7 @@ export interface SaveAdminGameInput {
   title?: string;
   platform: string;
   category: 'game' | 'homebrew';
+  genre?: string;
   driveUrl: string;
   coverUrl: string;
   developer?: string;
@@ -1184,6 +1205,7 @@ export async function saveAdminGame(
     realName,
     platform,
     category: input.category === 'homebrew' ? 'homebrew' : 'game',
+    genre: (input.genre || '').trim().slice(0, 40),
     driveUrl: safeDriveUrl,
     coverUrl: safeCoverUrl,
     developer: (input.developer || '').trim().slice(0, 150),
@@ -1241,6 +1263,7 @@ export async function setAdminGameDeleted(
     realName: game.realName.slice(0, 150),
     platform: (game.platform || 'PS5').slice(0, 30),
     category: game.category === 'homebrew' ? 'homebrew' : 'game',
+    genre: (game.genre || '').slice(0, 40),
     driveUrl: game.driveUrl || '',
     coverUrl: game.coverUrl,
     developer: (game.developer || '').slice(0, 150),
