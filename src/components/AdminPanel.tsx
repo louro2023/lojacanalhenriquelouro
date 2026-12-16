@@ -22,6 +22,7 @@ import {
   GameExtraLink,
   INITIAL_GAMES,
   subscribeGames,
+  GAME_GENRES,
   saveAdminGame,
   setAdminGameDeleted,
   sanitizeSafeUrl,
@@ -39,6 +40,7 @@ interface GameFormState {
   title: string;
   platform: string;
   category: 'game' | 'homebrew';
+  genre: string;
   developer: string;
   description: string;
   instructions: string;
@@ -58,6 +60,7 @@ const EMPTY_FORM: GameFormState = {
   title: '',
   platform: 'PS5',
   category: 'game',
+  genre: '',
   developer: '',
   description: '',
   instructions: '',
@@ -311,6 +314,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       title: game.title || game.realName || '',
       platform: game.platform || 'PS5',
       category: game.category === 'homebrew' ? 'homebrew' : 'game',
+      genre: game.genre || '',
       developer: game.developer || '',
       description: game.description || '',
       instructions: game.instructions || '',
@@ -439,6 +443,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
         title: formState.title,
         platform: formState.platform,
         category: formState.category,
+        genre: formState.genre,
         developer: formState.developer,
         description: formState.description,
         instructions: formState.instructions,
@@ -1100,7 +1105,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
                     }
                     className="w-full h-10 px-3 rounded-lg bg-[#0a0d14] border border-white/10 focus:border-[#0070d1] focus:outline-none text-sm text-white"
                   >
-                    <option value="game">Jogos PS5</option>
+                    <option value="game">Jogos (PS5 / PS4, conforme a plataforma)</option>
                     <option value="homebrew">
                       Homebrew e Payloads (arquivos mostrados nos vídeos)
                     </option>
@@ -1111,16 +1116,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
                   <label className="text-xs font-medium text-slate-300 block mb-1">
                     Plataforma
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formState.platform}
                     onChange={(e) =>
                       setFormState((prev) => ({ ...prev, platform: e.target.value }))
                     }
-                    placeholder="PS5"
-                    maxLength={30}
                     className="w-full h-10 px-3 rounded-lg bg-[#0a0d14] border border-white/10 focus:border-[#0070d1] focus:outline-none text-sm text-white"
-                  />
+                  >
+                    <option value="PS5">PS5</option>
+                    <option value="PS4">PS4</option>
+                    <option value="PS4/PS5">PS4 / PS5</option>
+                    {!['PS5', 'PS4', 'PS4/PS5'].includes(formState.platform) && (
+                      <option value={formState.platform}>{formState.platform}</option>
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-300 block mb-1">
+                    Gênero
+                  </label>
+                  <select
+                    value={formState.genre}
+                    onChange={(e) =>
+                      setFormState((prev) => ({ ...prev, genre: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 rounded-lg bg-[#0a0d14] border border-white/10 focus:border-[#0070d1] focus:outline-none text-sm text-white"
+                  >
+                    <option value="">Sem gênero</option>
+                    {GAME_GENRES.map((genre) => (
+                      <option key={genre} value={genre}>
+                        {genre}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
