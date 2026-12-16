@@ -300,24 +300,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     setIsFormOpen(false);
   };
 
-  // TEMPORARIO: classifica os generos do catalogo atual. Remover apos rodar.
-  const handleClassifyGenres = async () => {
-    if (!adminToken) return;
-    try {
-      const response = await fetch('/api/admin/classify-genres', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${adminToken}` },
-      });
-      const body = await response.text();
-      setFeedback({
-        type: response.ok ? 'success' : 'error',
-        text: `Classificacao de generos: HTTP ${response.status} ${body}`,
-      });
-    } catch (error) {
-      setFeedback({ type: 'error', text: `Erro ao classificar generos: ${(error as Error).message}` });
-    }
-  };
-
   const openCreateForm = () => {
     setFormError(null);
     setFormState(EMPTY_FORM);
@@ -735,13 +717,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleClassifyGenres}
-              className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <span>Classificar gêneros</span>
-            </button>
             <button
               type="button"
               onClick={openCreateForm}
