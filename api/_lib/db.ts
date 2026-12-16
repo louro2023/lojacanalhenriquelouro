@@ -86,6 +86,9 @@ export function sendJson(
 // Cache de borda curto para leituras publicas: economiza compute do Neon Free
 // (a maioria dos visitantes recebe a resposta do cache da Vercel).
 export const PUBLIC_CACHE = 'public, s-maxage=60, stale-while-revalidate=300';
+// Catalogo muda quando admin adiciona jogo: cache bem curto para o jogo novo
+// aparecer quase na hora para quem entra na loja.
+export const GAMES_CACHE = 'public, s-maxage=10, stale-while-revalidate=30';
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
