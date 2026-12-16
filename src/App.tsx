@@ -18,6 +18,7 @@ import {
   GameItem,
   INITIAL_GAMES,
   subscribeGames,
+  GAME_GENRES,
   testFirebaseConnection,
 } from './lib/firebase';
 
@@ -28,7 +29,18 @@ const SUPPORT_GATE_TS_KEY = 'hg_support_prompt_ts_v1';
 const PENDING_DOWNLOAD_KEY = 'hg_pending_download_game_v1';
 const SUPPORT_GATE_TTL_MS = 12 * 60 * 60 * 1000;
 
-type StoreTab = 'games' | 'homebrew';
+type StoreTab = 'games' | 'ps4' | 'homebrew';
+
+const TAB_LABELS: Record<StoreTab, string> = {
+  games: 'Jogos PS5',
+  ps4: 'Jogos PS4',
+  homebrew: 'Arquivo dos Vídeos',
+};
+
+const isPs4Game = (item: GameItem) =>
+  item.category !== 'homebrew' && (item.platform || '').toUpperCase().includes('PS4');
+const isPs5Game = (item: GameItem) =>
+  item.category !== 'homebrew' && !((item.platform || '').toUpperCase() === 'PS4');
 
 function readPendingGameId(): string | null {
   try {
@@ -118,6 +130,7 @@ function normalizeSearchText(value: string): string {
 export default function App() {
   const [games, setGames] = useState<GameItem[]>(INITIAL_GAMES);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGenre, setSelectedGenre] = useState('');
   const [catalogPage, setCatalogPage] = useState(1);
   const [selectedGame, setSelectedGame] = useState<GameItem | null>(() => {
     const pendingId = readPendingGameId();
@@ -194,28 +207,49 @@ export default function App() {
     };
   }, [games]);
 
-  const gameCatalog = useMemo(
-    () => games.filter((item) => item.category !== 'homebrew'),
-    [games]
-  );
+  const gameCatalog = useMemo(() => games.filter(isPs5Game), [games]);
+
+  const ps4Catalog = useMemo(() => games.filter(isPs4Game), [games]);
 
   const homebrewCatalog = useMemo(
     () => games.filter((item) => item.category === 'homebrew'),
     [games]
   );
 
+  const tabCatalogs: Record<StoreTab, GameItem[]> = {
+    games: gameCatalog,
+    ps4: ps4Catalog,
+    homebrew: homebrewCatalog,
+  };
+
   const normalizedQuery = normalizeSearchText(searchQuery);
 
   const filteredGames = useMemo(() => {
-    const baseList = activeTab === 'homebrew' ? homebrewCatalog : gameCatalog;
+    let baseList = tabCatalogs[activeTab];
+    if (selectedGenre) {
+      baseList = baseList.filter((item) => item.genre === selectedGenre);
+    }
     if (!normalizedQuery) return baseList;
     return baseList.filter((item) => {
       const searchable = normalizeSearchText(
-        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''}`
+        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''} ${item.genre || ''}`
       );
       return searchable.includes(normalizedQuery);
     });
-  }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, gameCatalog, ps4Catalog, homebrewCatalog, normalizedQuery, selectedGenre]);
+
+  const availableGenres = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of tabCatalogs[activeTab]) {
+      if (item.genre) counts.set(item.genre, (counts.get(item.genre) || 0) + 1);
+    }
+    return GAME_GENRES.filter((genre) => counts.has(genre)).map((genre) => ({
+      genre,
+      count: counts.get(genre) || 0,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, gameCatalog, ps4Catalog, homebrewCatalog]);
 
   const GAMES_PER_PAGE = 40;
   const totalPages = Math.max(1, Math.ceil(filteredGames.length / GAMES_PER_PAGE));
@@ -227,7 +261,11 @@ export default function App() {
 
   useEffect(() => {
     setCatalogPage(1);
-  }, [activeTab, searchQuery]);
+  }, [activeTab, searchQuery, selectedGenre]);
+
+  useEffect(() => {
+    setSelectedGenre('');
+  }, [activeTab]);
 
   const goToPage = (page: number) => {
     setCatalogPage(Math.min(Math.max(1, page), totalPages));
@@ -239,14 +277,17 @@ export default function App() {
 
   const otherTabMatchCount = useMemo(() => {
     if (!normalizedQuery) return 0;
-    const otherList = activeTab === 'homebrew' ? gameCatalog : homebrewCatalog;
+    const otherList = (Object.keys(tabCatalogs) as StoreTab[])
+      .filter((tab) => tab !== activeTab)
+      .flatMap((tab) => tabCatalogs[tab]);
     return otherList.filter((item) => {
       const searchable = normalizeSearchText(
-        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''}`
+        `${item.realName} ${item.title} ${item.platform || ''} ${item.developer || ''} ${item.genre || ''}`
       );
       return searchable.includes(normalizedQuery);
     }).length;
-  }, [activeTab, gameCatalog, homebrewCatalog, normalizedQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, gameCatalog, ps4Catalog, homebrewCatalog, normalizedQuery]);
 
   const exitAdminView = () => {
     persistUnlockedState('#loja');
@@ -347,6 +388,17 @@ export default function App() {
               }`}
             >
               Jogos PS5
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTabAndScroll('ps4')}
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                activeTab === 'ps4'
+                  ? 'text-white border-[#0070d1]'
+                  : 'text-slate-400 border-transparent hover:text-white'
+              }`}
+            >
+              Jogos PS4
             </button>
             <button
               type="button"
@@ -474,6 +526,28 @@ export default function App() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'ps4'}
+                onClick={() => setActiveTab('ps4')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  activeTab === 'ps4'
+                    ? 'bg-[#0070d1] text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                <span>Jogos PS4</span>
+                <span
+                  className={`text-xs ${
+                    activeTab === 'ps4' ? 'text-sky-100' : 'text-slate-500'
+                  }`}
+                >
+                  {ps4Catalog.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'homebrew'}
                 onClick={() => setActiveTab('homebrew')}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
@@ -527,13 +601,49 @@ export default function App() {
             </div>
           </div>
 
+          {/* Genre Filter */}
+          {activeTab !== 'homebrew' && availableGenres.length > 0 && (
+            <div
+              aria-label="Filtrar por gênero"
+              className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedGenre('')}
+                className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  !selectedGenre
+                    ? 'bg-[#0070d1] text-white'
+                    : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                Todos
+              </button>
+              {availableGenres.map(({ genre, count }) => (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => setSelectedGenre(selectedGenre === genre ? '' : genre)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                    selectedGenre === genre
+                      ? 'bg-[#0070d1] text-white'
+                      : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {genre} <span className="opacity-70">{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Section Title & Result Count */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-b border-white/10 pb-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 {activeTab === 'homebrew'
                   ? 'Arquivo dos Vídeos'
-                  : 'Jogos Disponíveis para PS5'}
+                  : activeTab === 'ps4'
+                    ? 'Jogos Disponíveis para PS4'
+                    : 'Jogos Disponíveis para PS5'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
                 {activeTab === 'homebrew'
@@ -553,14 +663,11 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        setActiveTab(activeTab === 'homebrew' ? 'games' : 'homebrew')
+                        setActiveTab(activeTab === 'games' ? 'ps4' : 'games')
                       }
                       className="text-sky-400 hover:text-sky-300 font-semibold hover:underline cursor-pointer"
                     >
-                      Ver {otherTabMatchCount} em{' '}
-                      {activeTab === 'homebrew'
-                        ? 'Jogos PS5'
-                        : 'Arquivo dos Vídeos'}{' '}
+                      Ver {otherTabMatchCount} nas outras abas{' '}
                       →
                     </button>
                   )}
@@ -633,24 +740,18 @@ export default function App() {
             </h3>
             <p className="text-sm text-slate-400 mb-5">
               Não encontramos correspondência para &quot;{searchQuery.trim()}&quot; em{' '}
-              {activeTab === 'homebrew'
-                ? 'Arquivo dos Vídeos'
-                : 'Jogos PS5'}
-              .
+              {TAB_LABELS[activeTab]}.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {otherTabMatchCount > 0 && (
                 <button
                   type="button"
                   onClick={() =>
-                    setActiveTab(activeTab === 'homebrew' ? 'games' : 'homebrew')
+                    setActiveTab(activeTab === 'games' ? 'ps4' : 'games')
                   }
                   className="px-4 py-2.5 rounded-xl bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
                 >
-                  Ver {otherTabMatchCount} em{' '}
-                  {activeTab === 'homebrew'
-                    ? 'Jogos PS5'
-                    : 'Arquivo dos Vídeos'}
+                  Ver {otherTabMatchCount} nas outras abas
                 </button>
               )}
               <button
