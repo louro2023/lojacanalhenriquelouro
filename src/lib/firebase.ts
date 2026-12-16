@@ -1,68 +1,7 @@
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import {
-  getFirestore,
-  initializeFirestore,
-  setLogLevel,
-  doc,
-  collection,
-  onSnapshot,
-  setDoc,
-  updateDoc,
-  increment,
-  getDocFromServer,
-  query,
-  orderBy,
-  limit,
-  addDoc,
-  serverTimestamp,
-  type Firestore,
-} from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
-
-// Initialize Firebase App
-export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-export const auth = getAuth(app);
-
-// Evita spam de erros internos do SDK em oscilações momentâneas de rede/offline
-setLogLevel('silent');
-
-const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
-
-// Initialize Firestore com long-polling para evitar falhas de WebChannel em proxies/iframes/redes móveis
-function createFirestoreInstance(): Firestore {
-  try {
-    return initializeFirestore(
-      app,
-      {
-        experimentalForceLongPolling: true,
-      },
-      databaseId
-    );
-  } catch {
-    return getFirestore(app, databaseId);
-  }
-}
-
-export const db = createFirestoreInstance();
-
-// Circuit breaker para evitar loops de backoff quando a cota diária gratuita de escrita do Firestore for atingida
-let isWriteQuotaExceeded = false;
-
-function isQuotaError(err: unknown): boolean {
-  const code = (err as { code?: string })?.code;
-  const message = (err as { message?: string })?.message || '';
-  return code === 'resource-exhausted' || message.toLowerCase().includes('quota');
-}
-
-function handleWriteError(err: unknown, context: string): boolean {
-  if (isQuotaError(err)) {
-    isWriteQuotaExceeded = true;
-    return true;
-  }
-  console.warn(`Firestore write skipped (${context}):`, err);
-  return false;
-}
+// Camada de dados da loja (Postgres Neon via rotas /api).
+// Mantem os mesmos exports e assinaturas da antiga implementacao com Firebase,
+// para nao exigir mudancas nos componentes. O nome do arquivo foi mantido
+// propositalmente para nao tocar nos imports existentes.
 
 export enum OperationType {
   CREATE = 'create',
@@ -73,56 +12,78 @@ export enum OperationType {
   WRITE = 'write',
 }
 
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
-}
-
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('Data layer error:', operationType, path, message);
+  throw new Error(message);
 }
 
-// Initial connection test (respeita estado offline do navegador)
+// Circuit breaker herdado: se a API sinalizar limite do banco, para de tentar gravar.
+let isWriteQuotaExceeded = false;
+
+function isQuotaError(err: unknown): boolean {
+  const message = ((err as { message?: string })?.message || '').toLowerCase();
+  return message.includes('quota') || message.includes('limite');
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `HTTP ${response.status} em ${url}`);
+  }
+  return (await response.json()) as T;
+}
+
+// Polling leve no lugar do tempo real: busca na montagem e a cada intervalo,
+// pausando com a aba oculta e retomando ao voltar (economiza o Neon Free).
+function poll<T>(
+  fetcher: () => Promise<T>,
+  onData: (data: T) => void,
+  onFirstError: () => void,
+  intervalMs = 45000
+) {
+  let stopped = false;
+  let succeeded = false;
+  const run = async () => {
+    if (stopped || (typeof document !== 'undefined' && document.hidden)) return;
+    try {
+      const data = await fetcher();
+      if (stopped) return;
+      succeeded = true;
+      onData(data);
+    } catch {
+      if (!stopped && !succeeded) onFirstError();
+    }
+  };
+  void run();
+  const timer = setInterval(() => void run(), intervalMs);
+  const onVisible = () => {
+    if (typeof document !== 'undefined' && !document.hidden) void run();
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisible);
+  }
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisible);
+    }
+  };
+}
+
+// Teste de conexao com a API de dados (nome mantido por compatibilidade)
 export async function testFirebaseConnection(): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await fetchJson('/api/settings');
     return true;
   } catch {
     return false;
@@ -1039,43 +1000,42 @@ function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any>
   };
 }
 
-// Subscribe to games with real-time updates (somente leitura para preservar a cota de escrita do Firestore)
+// Catalogo: polling em /api/games, mesclando com INITIAL_GAMES como antes
 export function subscribeGames(
   callback: (games: GameItem[]) => void,
   options?: { includeDeleted?: boolean }
 ) {
   const includeDeleted = options?.includeDeleted === true;
-  const gamesCollection = query(collection(db, 'games'), limit(300));
   const initialMap = new Map(INITIAL_GAMES.map((g) => [g.id, g]));
 
-  return onSnapshot(
-    gamesCollection,
-    (snapshot) => {
-      if (snapshot.empty) {
+  return poll<{ games: Array<Record<string, any>> }>(
+    () => fetchJson('/api/games'),
+    ({ games }) => {
+      if (!games || games.length === 0) {
         callback(INITIAL_GAMES);
         return;
       }
 
-      const firestoreDataMap = new Map<string, any>();
-      snapshot.forEach((d) => {
-        firestoreDataMap.set(d.id, d.data());
-      });
+      const liveDataMap = new Map<string, any>();
+      for (const doc of games) {
+        if (doc && typeof doc.id === 'string') liveDataMap.set(doc.id, doc);
+      }
 
       const baseGames: GameItem[] = INITIAL_GAMES.map((initGame) => {
-        const liveData = firestoreDataMap.get(initGame.id);
+        const liveData = liveDataMap.get(initGame.id);
         const isPartner = PARTNER_GAME_IDS.has(initGame.id);
         return mergeLiveGameOverride(initGame, liveData, isPartner);
       });
 
       const customAdminGames: GameItem[] = [];
-      snapshot.forEach((d) => {
-        if (!initialMap.has(d.id) && !REMOVED_GAME_IDS.has(d.id)) {
-          const data = d.data() as Partial<GameItem>;
+      for (const data of games) {
+        if (!data || typeof data.id !== 'string') continue;
+        if (!initialMap.has(data.id) && !REMOVED_GAME_IDS.has(data.id)) {
           // Ignore likes-only stub docs that lack required catalog fields
-          if (!data.realName || !data.coverUrl) return;
-          const isPartner = PARTNER_GAME_IDS.has(d.id);
+          if (!data.realName || !data.coverUrl) continue;
+          const isPartner = PARTNER_GAME_IDS.has(data.id);
           customAdminGames.push({
-            id: d.id,
+            id: data.id,
             title: data.title || data.realName,
             realName: data.realName,
             platform: data.platform || 'PS5',
@@ -1097,16 +1057,14 @@ export function subscribeGames(
             partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
           });
         }
-      });
+      }
 
       customAdminGames.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
       const merged = [...customAdminGames, ...baseGames];
       callback(includeDeleted ? merged : merged.filter((g) => !g.isDeleted));
     },
-    () => {
-      callback(INITIAL_GAMES);
-    }
+    () => callback(INITIAL_GAMES)
   );
 }
 
@@ -1313,37 +1271,32 @@ export async function setAdminGameDeleted(
   }
 }
 
-// Increment likes (usa merge para funcionar mesmo em títulos novos sem seed automático)
+// Increment likes via API publica (+1)
 export async function likeGame(gameId: string) {
   if (isWriteQuotaExceeded) return;
   try {
-    const gameRef = doc(db, 'games', gameId);
-    await setDoc(gameRef, { likes: increment(1) }, { merge: true });
+    await fetchJson('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: gameId }),
+    });
   } catch (err) {
-    handleWriteError(err, 'likeGame');
+    if (isQuotaError(err)) isWriteQuotaExceeded = true;
+    console.warn('likeGame skipped:', err);
   }
 }
 
-// Mantido sem escrita no Firestore para evitar consumo excessivo da cota diária gratuita em cada download
+// Mantido sem escrita no banco para evitar consumo excessivo em cada download
 export async function incrementDownload(_gameId: string) {
   return;
 }
 
-// Real-time community messages
+// Mensagens da comunidade (polling)
 export function subscribeSupporterMessages(callback: (messages: SupporterMessageItem[]) => void) {
-  const q = query(collection(db, 'supporterMessages'), orderBy('timestamp', 'desc'), limit(15));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const messages: SupporterMessageItem[] = [];
-      snapshot.forEach((d) => {
-        messages.push({ id: d.id, ...(d.data() as Omit<SupporterMessageItem, 'id'>) });
-      });
-      callback(messages);
-    },
-    () => {
-      callback([]);
-    }
+  return poll<{ messages: SupporterMessageItem[] }>(
+    () => fetchJson('/api/supporter-messages'),
+    ({ messages }) => callback(messages || []),
+    () => callback([])
   );
 }
 
@@ -1351,16 +1304,19 @@ export function subscribeSupporterMessages(callback: (messages: SupporterMessage
 export async function addSupporterMessage(name: string, message: string, gameRequested?: string) {
   if (isWriteQuotaExceeded) return false;
   try {
-    await addDoc(collection(db, 'supporterMessages'), {
-      name: name.trim(),
-      message: message.trim(),
-      gameRequested: gameRequested ? gameRequested.trim() : message.trim(),
-      createdAt: new Date().toLocaleDateString('pt-BR'),
-      timestamp: serverTimestamp(),
+    await fetchJson('/api/supporter-messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name.trim(),
+        message: message.trim(),
+        gameRequested: gameRequested ? gameRequested.trim() : message.trim(),
+      }),
     });
     return true;
   } catch (err) {
-    handleWriteError(err, 'addSupporterMessage');
+    if (isQuotaError(err)) isWriteQuotaExceeded = true;
+    console.warn('addSupporterMessage skipped:', err);
     return false;
   }
 }
@@ -1379,56 +1335,43 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   customNoticeMessage: '',
 };
 
-// Real-time listener for system settings (somente leitura)
+// Configuracoes do sistema (polling, somente leitura)
 export function subscribeSystemSettings(callback: (settings: SystemSettings) => void) {
-  const docRef = doc(db, 'systemSettings', 'licenses');
-  return onSnapshot(
-    docRef,
-    (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.data() as Partial<SystemSettings>;
-        callback({
-          availableLicenses: typeof data.availableLicenses === 'number' ? data.availableLicenses : 10,
-          noticeEnabled: data.noticeEnabled !== false,
-          customNoticeMessage: data.customNoticeMessage || '',
-          updatedAt: data.updatedAt,
-        });
-      } else {
-        callback(DEFAULT_SYSTEM_SETTINGS);
-      }
+  return poll<{ settings: Partial<SystemSettings> }>(
+    () => fetchJson('/api/settings'),
+    ({ settings }) => {
+      callback({
+        availableLicenses: typeof settings?.availableLicenses === 'number' ? settings.availableLicenses : 10,
+        noticeEnabled: settings?.noticeEnabled !== false,
+        customNoticeMessage: settings?.customNoticeMessage || '',
+        updatedAt: settings?.updatedAt,
+      });
     },
-    () => {
-      callback(DEFAULT_SYSTEM_SETTINGS);
-    }
+    () => callback(DEFAULT_SYSTEM_SETTINGS)
   );
 }
 
-// Update system settings
+// Update system settings (requer token admin; sem chamadores atuais na UI)
 export async function updateSystemSettings(
-  updates: Partial<SystemSettings>
+  updates: Partial<SystemSettings>,
+  adminToken?: string
 ): Promise<{ success: boolean; error?: string }> {
   if (isWriteQuotaExceeded) {
     return { success: false, error: 'Limite diário de gravações do banco atingido. Tente novamente amanhã.' };
   }
   try {
-    const docRef = doc(db, 'systemSettings', 'licenses');
-    await setDoc(
-      docRef,
-      {
-        ...updates,
-        updatedAt: new Date().toISOString(),
+    await fetchJson('/api/settings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
       },
-      { merge: true }
-    );
+      body: JSON.stringify(updates),
+    });
     return { success: true };
   } catch (err: any) {
-    const quotaHit = handleWriteError(err, 'updateSystemSettings');
-    return {
-      success: false,
-      error: quotaHit
-        ? 'Limite diário de gravações do banco atingido. Tente novamente amanhã.'
-        : err.message || 'Erro ao salvar configurações.',
-    };
+    if (isQuotaError(err)) isWriteQuotaExceeded = true;
+    return { success: false, error: err.message || 'Erro ao salvar configurações.' };
   }
 }
 
@@ -1522,29 +1465,22 @@ export const INITIAL_GAME_REQUESTS: GameRequestItem[] = [
   },
 ];
 
-// Inscrição em tempo real para os pedidos de jogos ("Peça seu Game Aqui!!") - somente leitura
+// Pedidos de jogos ("Peça seu Game Aqui!!") via polling
 export function subscribeGameRequests(callback: (requests: GameRequestItem[]) => void) {
-  const reqCollection = collection(db, 'gameRequests');
-  return onSnapshot(
-    reqCollection,
-    (snapshot) => {
-      if (snapshot.empty) {
+  return poll<{ requests: GameRequestItem[] }>(
+    () => fetchJson('/api/game-requests'),
+    ({ requests }) => {
+      if (!requests || requests.length === 0) {
         callback(INITIAL_GAME_REQUESTS);
         return;
       }
-      const requests: GameRequestItem[] = [];
-      snapshot.forEach((d) => {
-        requests.push({ id: d.id, ...(d.data() as Omit<GameRequestItem, 'id'>) });
-      });
       callback(requests);
     },
-    () => {
-      callback(INITIAL_GAME_REQUESTS);
-    }
+    () => callback(INITIAL_GAME_REQUESTS)
   );
 }
 
-// Adicionar um novo pedido de jogo no Firestore
+// Adicionar um novo pedido de jogo
 export async function addGameRequest(gameTitle: string, userName: string, notes?: string) {
   if (isWriteQuotaExceeded) {
     return {
@@ -1553,24 +1489,19 @@ export async function addGameRequest(gameTitle: string, userName: string, notes?
     };
   }
   try {
-    const docRef = await addDoc(collection(db, 'gameRequests'), {
-      gameTitle: gameTitle.trim(),
-      userName: userName.trim(),
-      notes: notes?.trim() || '',
-      likes: 1,
-      status: 'voting',
-      createdAt: new Date().toLocaleDateString('pt-BR'),
-      timestamp: serverTimestamp(),
+    const result = await fetchJson<{ success: boolean; id?: string }>('/api/game-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        gameTitle: gameTitle.trim(),
+        userName: userName.trim(),
+        notes: notes?.trim() || '',
+      }),
     });
-    return { success: true, id: docRef.id };
+    return { success: true, id: result.id };
   } catch (err: any) {
-    const quotaHit = handleWriteError(err, 'addGameRequest');
-    return {
-      success: false,
-      error: quotaHit
-        ? 'Limite diário de pedidos do servidor atingido hoje. Tente novamente amanhã!'
-        : err.message,
-    };
+    if (isQuotaError(err)) isWriteQuotaExceeded = true;
+    return { success: false, error: err.message };
   }
 }
 
@@ -1578,13 +1509,15 @@ export async function addGameRequest(gameTitle: string, userName: string, notes?
 export async function likeGameRequest(requestId: string, delta: number = 1) {
   if (isWriteQuotaExceeded) return false;
   try {
-    const reqRef = doc(db, 'gameRequests', requestId);
-    await updateDoc(reqRef, {
-      likes: increment(delta),
+    await fetchJson('/api/game-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'like', id: requestId, delta: delta < 0 ? -1 : 1 }),
     });
     return true;
   } catch (err) {
-    handleWriteError(err, 'likeGameRequest');
+    if (isQuotaError(err)) isWriteQuotaExceeded = true;
+    console.warn('likeGameRequest skipped:', err);
     return false;
   }
 }
