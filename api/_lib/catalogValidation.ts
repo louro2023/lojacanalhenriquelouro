@@ -31,7 +31,7 @@ export function validateGame(id: unknown, input: unknown): Record<string, unknow
   };
   return {
     title: text('title', 200, true), realName: text('realName', 150, true), platform: text('platform', 30, true),
-    category: game.category, coverUrl, driveUrl, extraLinks,
+    category: game.category, genre: text('genre', 40), coverUrl, driveUrl, extraLinks,
     developer: text('developer', 150), description: text('description', 1000), instructions: text('instructions', 500),
     primaryDownloadLabel: text('primaryDownloadLabel', 150), primaryDownloadNote: text('primaryDownloadNote', 300),
     likes: count('likes'), downloads: count('downloads'), isDeleted: game.isDeleted,
