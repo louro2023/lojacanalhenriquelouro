@@ -22,6 +22,8 @@ import {
   GameExtraLink,
   INITIAL_GAMES,
   subscribeGames,
+  subscribeSupporterMessages,
+  subscribeGameRequests,
   saveAdminGame,
   setAdminGameDeleted,
   sanitizeSafeUrl,
@@ -306,9 +308,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     setMigrationRunning(true);
     setMigrationResult('Migrando dados do Firebase para o Postgres...');
     try {
+      const collect = <T,>(subscribe: (cb: (value: T) => void) => () => void): Promise<T> =>
+        new Promise((resolve) => {
+          let done = false;
+          const finish = (value: T) => {
+            if (done) return;
+            done = true;
+            unsubscribe();
+            resolve(value);
+          };
+          const unsubscribe = subscribe(finish);
+          setTimeout(() => finish([] as unknown as T), 15000);
+        });
+      const [games, supporterMessages, gameRequests] = await Promise.all([
+        collect((cb) => subscribeGames(cb, { includeDeleted: true })),
+        collect((cb) => subscribeSupporterMessages(cb)),
+        collect((cb) => subscribeGameRequests(cb)),
+      ]);
       const response = await fetch('/api/admin/migrate-firebase', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${adminToken}` },
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ games, supporterMessages, gameRequests }),
       });
       const body = await response.text();
       setMigrationResult(`HTTP ${response.status} ${body}`);
