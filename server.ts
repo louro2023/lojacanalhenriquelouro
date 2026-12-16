@@ -1,5 +1,10 @@
 import 'dotenv/config';
 import adminGamesHandler from './api/admin/games.ts';
+import migrateFirebaseHandler from './api/admin/migrate-firebase.ts';
+import gamesHandler from './api/games.ts';
+import supporterMessagesHandler from './api/supporter-messages.ts';
+import gameRequestsHandler from './api/game-requests.ts';
+import settingsHandler from './api/settings.ts';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
@@ -58,6 +63,26 @@ async function startServer() {
 
   app.post('/api/admin/games', express.json({ limit: '64kb' }), (req, res) => {
     void adminGamesHandler(req, res);
+  });
+
+  // Migracao unica Firebase -> Postgres (admin)
+  app.post('/api/admin/migrate-firebase', express.json({ limit: '64kb' }), (req, res) => {
+    void migrateFirebaseHandler(req, res);
+  });
+
+  // Rotas publicas de dados (Postgres Neon). Sem DATABASE_URL local, retornam
+  // erro claro e o cliente cai para INITIAL_GAMES, como fazia offline.
+  app.all('/api/games', express.json({ limit: '64kb' }), (req, res) => {
+    void gamesHandler(req, res);
+  });
+  app.all('/api/supporter-messages', express.json({ limit: '64kb' }), (req, res) => {
+    void supporterMessagesHandler(req, res);
+  });
+  app.all('/api/game-requests', express.json({ limit: '64kb' }), (req, res) => {
+    void gameRequestsHandler(req, res);
+  });
+  app.all('/api/settings', express.json({ limit: '64kb' }), (req, res) => {
+    void settingsHandler(req, res);
   });
 
   // Admin auth status (checks if configured via env or first-run setup needed)
