@@ -73,6 +73,8 @@ const EMPTY_FORM: GameFormState = {
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
   // Token mantido exclusivamente em memória React (nunca em localStorage/sessionStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [migrationResult, setMigrationResult] = useState<string | null>(null);
+  const [migrationRunning, setMigrationRunning] = useState(false);
   const [adminUsername, setAdminUsername] = useState<string>('admin');
   const [authStatusLoading, setAuthStatusLoading] = useState(true);
   const [authStatusError, setAuthStatusError] = useState<string | null>(null);
@@ -295,6 +297,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
     setLoginPassword('');
     setConfirmPassword('');
     setIsFormOpen(false);
+  };
+
+  // TEMPORARIO: dispara a copia unica Firebase -> Postgres (Neon).
+  // Remover junto com api/admin/migrate-firebase.ts apos a migracao.
+  const handleRunMigration = async () => {
+    if (!adminToken || migrationRunning) return;
+    setMigrationRunning(true);
+    setMigrationResult('Migrando dados do Firebase para o Postgres...');
+    try {
+      const response = await fetch('/api/admin/migrate-firebase', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const body = await response.text();
+      setMigrationResult(`HTTP ${response.status} ${body}`);
+    } catch (error) {
+      setMigrationResult(`Erro ao chamar a migracao: ${(error as Error).message}`);
+    } finally {
+      setMigrationRunning(false);
+    }
   };
 
   const openCreateForm = () => {
@@ -714,6 +736,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={handleRunMigration}
+              disabled={migrationRunning}
+              className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{migrationRunning ? 'Migrando...' : 'Migrar dados para Postgres'}</span>
+            </button>
+            <button
+              type="button"
               onClick={openCreateForm}
               className="px-4 py-2 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
@@ -734,6 +764,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {migrationResult && (
+          <pre className="p-4 rounded-xl bg-[#121722] border border-emerald-500/40 text-emerald-200 text-xs whitespace-pre-wrap break-all">{migrationResult}</pre>
+        )}
         {/* Metrics Strip */}
         <section
           aria-label="Resumo do catálogo"
