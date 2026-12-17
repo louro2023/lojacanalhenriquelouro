@@ -140,6 +140,9 @@ export const GAME_GENRES = [
   'Plataforma',
   'Terror',
   'Estratégia',
+  'Sobrevivência',
+  'CRPG',
+  'Turnos',
   'Outro',
 ] as const;
 
