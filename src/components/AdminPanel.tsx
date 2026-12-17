@@ -719,6 +719,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={async () => {
+                const r = await fetch('/api/admin/reclassify-genres', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${adminToken}` },
+                });
+                const d = await r.json().catch(() => ({}));
+                alert(r.ok ? `Reclassificados: ${d.updated}\n${(d.details || []).join('\n')}` : `Erro: ${d.error || r.status}`);
+              }}
+              className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Novos gêneros
+            </button>
+            <button
+              type="button"
               onClick={openCreateForm}
               className="px-4 py-2 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
