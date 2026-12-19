@@ -85,10 +85,11 @@ export function sendJson(
 
 // Cache de borda curto para leituras publicas: economiza compute do Neon Free
 // (a maioria dos visitantes recebe a resposta do cache da Vercel).
-export const PUBLIC_CACHE = 'public, s-maxage=60, stale-while-revalidate=300';
-// Catalogo muda quando admin adiciona jogo: cache bem curto para o jogo novo
-// aparecer quase na hora para quem entra na loja.
-export const GAMES_CACHE = 'public, s-maxage=10, stale-while-revalidate=30';
+export const PUBLIC_CACHE = 'public, s-maxage=120, stale-while-revalidate=600';
+// Catalogo: cache de 2 min (quota do Neon Free estourou em 19/12/2026 com
+// cache de 10s + polling de 20s). Jogo novo aparece em ate ~2 min; o
+// stale-while-revalidate mantem a loja rapida enquanto revalida atras.
+export const GAMES_CACHE = 'public, s-maxage=120, stale-while-revalidate=600';
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
