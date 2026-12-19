@@ -1,13 +1,12 @@
 import { readJsonBody } from './_lib/adminAuth.ts';
 import {
-  ensureSchema,
-  getSql,
   sendJson,
   databaseError,
   PUBLIC_CACHE,
   validText,
   type ApiRequest,
 } from './_lib/db.ts';
+import { listSupporterMessages, createSupporterMessage } from './_lib/store.ts';
 import type { ServerResponse } from 'node:http';
 
 // GET  /api/supporter-messages -> ultimas 15 mensagens
@@ -15,18 +14,7 @@ import type { ServerResponse } from 'node:http';
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
-      await ensureSchema();
-      const sql = getSql();
-      const rows = await sql`
-        SELECT id, name, message, game_requested, created_at
-        FROM supporter_messages ORDER BY created_ts DESC LIMIT 15`;
-      const messages = rows.map((row: Record<string, any>) => ({
-        id: row.id,
-        name: row.name,
-        message: row.message,
-        gameRequested: row.game_requested,
-        createdAt: row.created_at,
-      }));
+      const messages = await listSupporterMessages();
       sendJson(res, 200, { messages }, PUBLIC_CACHE);
       return;
     }
@@ -41,13 +29,9 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         sendJson(res, 400, { error: 'Mensagem invalida.' });
         return;
       }
-      await ensureSchema();
-      const sql = getSql();
       const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
       const createdAt = new Date().toLocaleDateString('pt-BR');
-      await sql`
-        INSERT INTO supporter_messages (id, name, message, game_requested, created_at)
-        VALUES (${id}, ${name}, ${message}, ${gameRequested || message}, ${createdAt})`;
+      await createSupporterMessage({ id, name, message, gameRequested: gameRequested || message, createdAt });
       sendJson(res, 201, { success: true, id });
       return;
     }

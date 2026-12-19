@@ -1,13 +1,12 @@
 import { readJsonBody, verifyBearerHeader } from './_lib/adminAuth.ts';
 import {
-  ensureSchema,
-  getSql,
   sendJson,
   databaseError,
   PUBLIC_CACHE,
   validText,
   type ApiRequest,
 } from './_lib/db.ts';
+import { getSettings, updateSettings } from './_lib/store.ts';
 import type { ServerResponse } from 'node:http';
 
 // GET  /api/settings -> configuracoes publicas (licencas/aviso)
@@ -15,10 +14,7 @@ import type { ServerResponse } from 'node:http';
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
-      await ensureSchema();
-      const sql = getSql();
-      const rows = await sql`SELECT data FROM system_settings WHERE id = 'licenses'`;
-      const data = (rows[0]?.data ?? {}) as Record<string, unknown>;
+      const data = await getSettings();
       sendJson(res, 200, {
         settings: {
           availableLicenses: typeof data.availableLicenses === 'number' ? data.availableLicenses : 10,
@@ -62,12 +58,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         updates.customNoticeMessage = message;
       }
       updates.updatedAt = new Date().toISOString();
-      await ensureSchema();
-      const sql = getSql();
-      await sql`
-        INSERT INTO system_settings (id, data) VALUES ('licenses', ${JSON.stringify(updates)}::jsonb)
-        ON CONFLICT (id) DO UPDATE
-          SET data = system_settings.data || EXCLUDED.data, updated_at = now()`;
+      await updateSettings(updates);
       sendJson(res, 200, { success: true });
       return;
     }
