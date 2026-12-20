@@ -83,13 +83,13 @@ export function sendJson(
   res.end(JSON.stringify(body));
 }
 
-// Cache de borda curto para leituras publicas: economiza compute do Neon Free
-// (a maioria dos visitantes recebe a resposta do cache da Vercel).
-export const PUBLIC_CACHE = 'public, s-maxage=120, stale-while-revalidate=600';
-// Catalogo: cache de 2 min (quota do Neon Free estourou em 19/12/2026 com
-// cache de 10s + polling de 20s). Jogo novo aparece em ate ~2 min; o
-// stale-while-revalidate mantem a loja rapida enquanto revalida atras.
-export const GAMES_CACHE = 'public, s-maxage=120, stale-while-revalidate=600';
+// Cache de borda para leituras publicas: economiza quota dos planos
+// gratuitos (a maioria dos visitantes recebe a resposta do cache da Vercel).
+// 10 min de cache + 1h de stale-while-revalidate: em 19-20/12/2026 as quotas
+// gratuitas do Neon E do Firebase estouraram; jogo novo pode levar ate
+// ~10 min para aparecer, mas a loja nao fica vazia (catalogo reserva cobre).
+export const PUBLIC_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';
+export const GAMES_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 

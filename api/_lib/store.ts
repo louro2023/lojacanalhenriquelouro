@@ -1,5 +1,6 @@
 import { ensureSchema, getSql } from './db.ts';
 import { fsGet, fsList, fsMerge, fsSet } from './firestore.ts';
+import { fallbackGames, fallbackGeneratedAt, fallbackSettings } from './fallback.ts';
 
 // Dois bancos com troca manual + sincronizacao (ver docs/bancos.md):
 // - DB_PROVIDER=neon (padrao) ou firebase define o banco PRINCIPAL.
@@ -7,6 +8,9 @@ import { fsGet, fsList, fsMerge, fsSet } from './firestore.ts';
 //   banco (best-effort: falha no secundario so loga, nao quebra a resposta).
 // - Fallback de leitura: se o principal falhar (ex.: quota do Neon Free),
 //   a leitura tenta o outro banco antes de desistir (503 no handler).
+// - Catalogo reserva: se os DOIS bancos falharem, listGames/getSettings
+//   servem o snapshot estatico de api/_lib/fallback-catalog.json (todos os
+//   itens, sem filtro) para a loja nunca ficar vazia.
 // Assim os dois bancos ficam atualizados e a troca manual e so mudar a
 // variavel DB_PROVIDER na Vercel e fazer redeploy.
 
@@ -64,7 +68,8 @@ function asInt(value: unknown): number {
 // ---------------- Catalogo (games) ----------------
 
 export async function listGames(): Promise<Record<string, unknown>[]> {
-  return readWithFallback('Games', async (provider) => {
+  try {
+    return await readWithFallback('Games', async (provider) => {
     if (provider === 'neon') {
       await ensureSchema();
       const rows = await getSql()`
@@ -79,7 +84,18 @@ export async function listGames(): Promise<Record<string, unknown>[]> {
     }
     const docs = await fsList('games');
     return docs.map((doc) => ({ ...doc.data, id: doc.id }));
-  });
+    });
+  } catch (error) {
+    // Os dois bancos falharam: serve o catalogo reserva (snapshot completo).
+    const games = fallbackGames();
+    if (games.length === 0) throw error; // snapshot vazio: 503 honesto
+    console.error(
+      `Games: os dois bancos falharam, servindo catalogo reserva ` +
+        `(${games.length} itens, snapshot de ${fallbackGeneratedAt() ?? 'data desconhecida'}):`,
+      (error as Error)?.message
+    );
+    return games;
+  }
 }
 
 async function neonSetGameLikes(id: string, likes: number): Promise<void> {
@@ -361,15 +377,27 @@ export async function createSupporterMessage(input: {
 // ---------------- Configuracoes (system_settings / systemSettings) ----------------
 
 export async function getSettings(): Promise<Record<string, unknown>> {
-  return readWithFallback('Settings', async (provider) => {
-    if (provider === 'neon') {
-      await ensureSchema();
-      const rows = await getSql()`
-        SELECT data FROM system_settings WHERE id = 'licenses'`;
-      return (rows[0]?.data ?? {}) as Record<string, unknown>;
-    }
-    return (await fsGet('systemSettings/licenses')) ?? {};
-  });
+  try {
+    return await readWithFallback('Settings', async (provider) => {
+      if (provider === 'neon') {
+        await ensureSchema();
+        const rows = await getSql()`
+          SELECT data FROM system_settings WHERE id = 'licenses'`;
+        return (rows[0]?.data ?? {}) as Record<string, unknown>;
+      }
+      return (await fsGet('systemSettings/licenses')) ?? {};
+    });
+  } catch (error) {
+    // Os dois bancos falharam: configuracoes do catalogo reserva.
+    // Sem snapshot de jogos populado, relanca (503 honesto, como listGames).
+    if (fallbackGames().length === 0) throw error;
+    console.error(
+      `Settings: os dois bancos falharam, servindo configuracoes do catalogo reserva ` +
+        `(snapshot de ${fallbackGeneratedAt() ?? 'data desconhecida'}):`,
+      (error as Error)?.message
+    );
+    return fallbackSettings();
+  }
 }
 
 export async function updateSettings(updates: Record<string, unknown>): Promise<void> {
