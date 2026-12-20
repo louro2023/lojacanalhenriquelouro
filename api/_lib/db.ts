@@ -91,6 +91,9 @@ export function sendJson(
 // A pedido de Henrique (2026-12-20): prazos maiores para o banco durar mais.
 export const PUBLIC_CACHE = 'public, s-maxage=1800, stale-while-revalidate=7200';
 export const GAMES_CACHE = 'public, s-maxage=1800, stale-while-revalidate=7200';
+// Homebrew/Arquivo dos Videos: poucos itens, leitura barata, cache curto
+// para item novo dos videos aparecer em ~5 min (pedido de Henrique 2026-12-20).
+export const HOMEBREW_CACHE = 'public, s-maxage=300, stale-while-revalidate=900';
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 

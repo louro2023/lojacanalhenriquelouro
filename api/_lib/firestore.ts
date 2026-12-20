@@ -89,7 +89,8 @@ async function firestoreFetch(path: string, init: RequestInit = {}): Promise<Res
   if (token) headers.Authorization = `Bearer ${token}`;
   const apiKey = process.env.FIREBASE_API_KEY;
   const separator = path.includes('?') ? '&' : '?';
-  const url = apiKey && !token ? `${BASE}/${path}${separator}key=${apiKey}` : `${BASE}/${path}`;
+  const fullPath = path.startsWith(':') ? `${BASE}${path}` : `${BASE}/${path}`;
+  const url = apiKey && !token ? `${fullPath}${separator}key=${apiKey}` : fullPath;
   return fetch(url, { ...init, headers });
 }
 
@@ -172,6 +173,43 @@ export async function fsList(collection: string, pageSize = 300): Promise<Firest
     }
     pageToken = payload.nextPageToken || '';
   } while (pageToken);
+  return docs;
+}
+
+// Query estruturada com filtro de igualdade (runQuery): le SOMENTE os
+// documentos que casam (ex.: category=homebrew, ~6 itens), em vez de listar
+// a colecao inteira (~186) -- economiza leituras da cota gratuita.
+export async function fsQueryEquals(
+  collection: string,
+  field: string,
+  value: string,
+  limit = 100
+): Promise<FirestoreDoc[]> {
+  const response = await firestoreFetch(':runQuery', {
+    method: 'POST',
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: collection }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: field },
+            op: 'EQUAL',
+            value: { stringValue: value },
+          },
+        },
+        limit,
+      },
+    }),
+  });
+  if (!response.ok) throw firestoreError(`consultar ${collection}`, response.status);
+  const payload = (await response.json()) as Array<Record<string, any>>;
+  const docs: FirestoreDoc[] = [];
+  for (const entry of Array.isArray(payload) ? payload : []) {
+    const doc = entry?.document;
+    if (!doc) continue;
+    const id = String(doc.name || '').split('/').pop() || '';
+    if (id) docs.push({ id, data: decodeFields(doc.fields || {}) });
+  }
   return docs;
 }
 

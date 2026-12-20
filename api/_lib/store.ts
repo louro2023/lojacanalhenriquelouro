@@ -1,5 +1,5 @@
 import { ensureSchema, getSql } from './db.ts';
-import { fsGet, fsList, fsMerge, fsSet } from './firestore.ts';
+import { fsGet, fsList, fsMerge, fsQueryEquals, fsSet } from './firestore.ts';
 import { fallbackGames, fallbackGeneratedAt, fallbackSettings } from './fallback.ts';
 
 // Dois bancos com troca manual + sincronizacao (ver docs/bancos.md):
@@ -95,6 +95,41 @@ export async function listGames(): Promise<Record<string, unknown>[]> {
       (error as Error)?.message
     );
     return games;
+  }
+}
+
+// Somente homebrew/Arquivo dos Videos (category='homebrew', poucos itens):
+// leitura filtrada no banco (SQL no Neon, runQuery no Firestore) para poder
+// usar cache curto sem gastar a cota com o catalogo inteiro.
+export async function listHomebrew(): Promise<Record<string, unknown>[]> {
+  try {
+    return await readWithFallback('Homebrew', async (provider) => {
+      if (provider === 'neon') {
+        await ensureSchema();
+        const rows = await getSql()`
+          SELECT id, data, likes, downloads, deleted FROM games
+          WHERE data->>'category' = 'homebrew' LIMIT 100`;
+        return rows.map((row: Record<string, any>) => ({
+          ...(row.data as Record<string, unknown>),
+          id: row.id,
+          likes: row.likes,
+          downloads: row.downloads,
+          isDeleted: row.deleted === true,
+        }));
+      }
+      const docs = await fsQueryEquals('games', 'category', 'homebrew');
+      return docs.map((doc) => ({ ...doc.data, id: doc.id }));
+    });
+  } catch (error) {
+    // Os dois bancos falharam: reserva filtrado so homebrew.
+    const items = fallbackGames().filter((g) => g.category === 'homebrew');
+    if (items.length === 0) throw error;
+    console.error(
+      `Homebrew: os dois bancos falharam, servindo catalogo reserva ` +
+        `(${items.length} itens, snapshot de ${fallbackGeneratedAt() ?? 'data desconhecida'}):`,
+      (error as Error)?.message
+    );
+    return items;
   }
 }
 
