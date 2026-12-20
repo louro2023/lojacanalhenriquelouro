@@ -82,6 +82,13 @@ Nunca cole a service account no código nem no Git — só na Vercel.
   — quem economiza é cache + polling. Reduzir de verdade a leitura por
   visitante exigiria paginação/busca no servidor, o que mudaria busca e
   contagens; não foi feito.
+- **Homebrew mais rápido**: `GET /api/homebrew` lê só `category='homebrew'`
+  (filtro no SQL do Neon / `runQuery` no Firestore, ~6 itens em vez de ~186)
+  com cache curto (300s + stale-while-revalidate de 900s). A guia Arquivo
+  dos Vídeos busca esse endpoint a cada 5 min (só com a guia ativa e a aba
+  visível), então homebrew novo dos vídeos aparece em ~5 minutos, enquanto
+  os jogos seguem no cache/polling de 30 min. Se os dois bancos falharem,
+  serve o catálogo reserva filtrado só homebrew.
 - Coleções/tabelas espelhadas: `games`, `gameRequests`/`game_requests`,
   `supporterMessages`/`supporter_messages`, `systemSettings/licenses`/
   `system_settings`.
