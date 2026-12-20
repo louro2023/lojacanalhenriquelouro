@@ -1029,14 +1029,70 @@ function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any>
   };
 }
 
-// Catalogo: polling em /api/games, mesclando com INITIAL_GAMES como antes
+// Mescla documentos vindos da API com os itens fixos (INITIAL_GAMES),
+// mesmo comportamento de antes para catalogo completo e para homebrew.
+function buildCatalogItems(
+  games: Array<Record<string, any>>,
+  initialItems: GameItem[],
+  includeDeleted: boolean
+): GameItem[] {
+  const initialMap = new Map(initialItems.map((g) => [g.id, g]));
+  const liveDataMap = new Map<string, any>();
+  for (const doc of games) {
+    if (doc && typeof doc.id === 'string') liveDataMap.set(doc.id, doc);
+  }
+
+  const baseGames: GameItem[] = initialItems.map((initGame) => {
+    const liveData = liveDataMap.get(initGame.id);
+    const isPartner = PARTNER_GAME_IDS.has(initGame.id);
+    return mergeLiveGameOverride(initGame, liveData, isPartner);
+  });
+
+  const customAdminGames: GameItem[] = [];
+  for (const data of games) {
+    if (!data || typeof data.id !== 'string') continue;
+    if (!initialMap.has(data.id) && !REMOVED_GAME_IDS.has(data.id)) {
+      // Ignore likes-only stub docs that lack required catalog fields
+      if (!data.realName || !data.coverUrl) continue;
+      const isPartner = PARTNER_GAME_IDS.has(data.id);
+      customAdminGames.push({
+        id: data.id,
+        title: data.title || data.realName,
+        realName: data.realName,
+        platform: data.platform || 'PS5',
+        category: data.category === 'homebrew' ? 'homebrew' : 'game',
+        genre: typeof data.genre === 'string' ? data.genre : '',
+        driveUrl: data.driveUrl || '',
+        coverUrl: data.coverUrl,
+        likes: typeof data.likes === 'number' ? data.likes : 0,
+        downloads: typeof data.downloads === 'number' ? data.downloads : 0,
+        developer: data.developer || '',
+        description: data.description || '',
+        instructions: data.instructions || '',
+        primaryDownloadLabel: data.primaryDownloadLabel || '',
+        primaryDownloadNote: data.primaryDownloadNote || '',
+        extraLinks: Array.isArray(data.extraLinks) ? data.extraLinks : [],
+        isDeleted: data.isDeleted === true,
+        createdByAdmin: data.createdByAdmin !== false,
+        createdAt: data.createdAt || '',
+        updatedAt: data.updatedAt || '',
+        partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
+      });
+    }
+  }
+
+  customAdminGames.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+  const merged = [...customAdminGames, ...baseGames];
+  return includeDeleted ? merged : merged.filter((g) => !g.isDeleted);
+}
+
+// Catalogo: polling em /api/games (30 min), mesclando com INITIAL_GAMES
 export function subscribeGames(
   callback: (games: GameItem[]) => void,
   options?: { includeDeleted?: boolean }
 ) {
   const includeDeleted = options?.includeDeleted === true;
-  const initialMap = new Map(INITIAL_GAMES.map((g) => [g.id, g]));
-
   return poll<{ games: Array<Record<string, any>> }>(
     () => fetchJson('/api/games'),
     ({ games }) => {
@@ -1044,57 +1100,30 @@ export function subscribeGames(
         callback(INITIAL_GAMES);
         return;
       }
-
-      const liveDataMap = new Map<string, any>();
-      for (const doc of games) {
-        if (doc && typeof doc.id === 'string') liveDataMap.set(doc.id, doc);
-      }
-
-      const baseGames: GameItem[] = INITIAL_GAMES.map((initGame) => {
-        const liveData = liveDataMap.get(initGame.id);
-        const isPartner = PARTNER_GAME_IDS.has(initGame.id);
-        return mergeLiveGameOverride(initGame, liveData, isPartner);
-      });
-
-      const customAdminGames: GameItem[] = [];
-      for (const data of games) {
-        if (!data || typeof data.id !== 'string') continue;
-        if (!initialMap.has(data.id) && !REMOVED_GAME_IDS.has(data.id)) {
-          // Ignore likes-only stub docs that lack required catalog fields
-          if (!data.realName || !data.coverUrl) continue;
-          const isPartner = PARTNER_GAME_IDS.has(data.id);
-          customAdminGames.push({
-            id: data.id,
-            title: data.title || data.realName,
-            realName: data.realName,
-            platform: data.platform || 'PS5',
-            category: data.category === 'homebrew' ? 'homebrew' : 'game',
-            genre: typeof data.genre === 'string' ? data.genre : '',
-            driveUrl: data.driveUrl || '',
-            coverUrl: data.coverUrl,
-            likes: typeof data.likes === 'number' ? data.likes : 0,
-            downloads: typeof data.downloads === 'number' ? data.downloads : 0,
-            developer: data.developer || '',
-            description: data.description || '',
-            instructions: data.instructions || '',
-            primaryDownloadLabel: data.primaryDownloadLabel || '',
-            primaryDownloadNote: data.primaryDownloadNote || '',
-            extraLinks: Array.isArray(data.extraLinks) ? data.extraLinks : [],
-            isDeleted: data.isDeleted === true,
-            createdByAdmin: data.createdByAdmin !== false,
-            createdAt: data.createdAt || '',
-            updatedAt: data.updatedAt || '',
-            partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
-          });
-        }
-      }
-
-      customAdminGames.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-
-      const merged = [...customAdminGames, ...baseGames];
-      callback(includeDeleted ? merged : merged.filter((g) => !g.isDeleted));
+      callback(buildCatalogItems(games, INITIAL_GAMES, includeDeleted));
     },
     () => callback(INITIAL_GAMES)
+  );
+}
+
+// Homebrew/Arquivo dos Videos: polling curto (5 min) em /api/homebrew, que
+// le so os poucos itens category='homebrew'. Usado somente com a guia ativa,
+// para homebrew novo dos videos aparecer rapido sem reler o catalogo inteiro
+// (jogos continuam no polling/cache de 30 min). Em erro, nao chama callback:
+// a tela mantem os itens que ja tinha.
+export function subscribeHomebrew(callback: (items: GameItem[]) => void) {
+  const initialHomebrew = INITIAL_GAMES.filter((g) => g.category === 'homebrew');
+  return poll<{ games: Array<Record<string, any>> }>(
+    () => fetchJson('/api/homebrew'),
+    ({ games }) => {
+      if (!Array.isArray(games)) return;
+      const items = buildCatalogItems(games, initialHomebrew, false).filter(
+        (g) => g.category === 'homebrew'
+      );
+      callback(items);
+    },
+    () => {},
+    300000
   );
 }
 
