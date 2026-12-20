@@ -17,6 +17,32 @@ Assim os dois ficam atualizados e a loja não fica vazia se um cair.
 > banco, trocar de volta depois não perde dados (exceto escritas cujo espelho
 > falhou — elas aparecem nos logs da Vercel como "espelho no secundario falhou").
 
+## Catálogo reserva (snapshot estático)
+
+Se os **dois** bancos falharem na leitura (ex.: quota gratuita do Neon e do
+Firebase estouradas ao mesmo tempo, como em 19–20/12/2026), `/api/games` e
+`/api/settings` servem o snapshot versionado em
+`api/_lib/fallback-catalog.json` — a loja mostra o catálogo completo em vez
+de ficar vazia (curtidas/pedidos/admin continuam dependendo dos bancos).
+O snapshot inclui **todos** os itens de todas as guias/categorias (jogos PS5,
+PS4 e homebrews/itens dos vídeos), sem nenhum filtro. O uso do reserva
+aparece nos logs da Vercel como "servindo catalogo reserva".
+
+### Como atualizar o snapshot
+
+Com os bancos saudáveis (catálogo carregando normalmente):
+
+```bash
+node scripts/refresh-fallback.mjs
+```
+
+O script busca `/api/games` e `/api/settings` da loja no ar, valida o
+catálogo (mais de 100 itens e homebrews presentes) e grava o JSON com
+`generatedAt`. Se a API estiver fora ou o catálogo vier pequeno/incompleto,
+ele falha **sem sobrescrever** o snapshot atual. Depois é só commit/push +
+deploy. Atualize o snapshot periodicamente (ex.: após adicionar jogos novos
+no admin) para o reserva não ficar defasado.
+
 ## Variáveis de ambiente necessárias na Vercel
 
 | Variável | Obrigatória? | Para quê |
@@ -45,9 +71,17 @@ Nunca cole a service account no código nem no Git — só na Vercel.
   novas). Antes de confiar no Firebase como principal, confira o catálogo;
   se faltar jogo recente, edite/salve ele no admin com o Neon como principal
   para espelhar, ou peça uma sincronização completa.
-- **Quota**: cache do catálogo em 120s e polling da página em 120s reduzem o
-  consumo do Neon Free (a quota estourou em 19/12/2026 com cache de 10s e
-  polling de 20s). Jogo novo pode levar até ~2 minutos para aparecer.
+- **Quota**: cache do catálogo em 1800s (stale-while-revalidate de 7200s) e
+  polling da página em 1800s (pausado com a aba oculta) reduzem o consumo
+  dos planos gratuitos (as quotas do Neon e do Firebase estouraram em
+  19–20/12/2026). Jogo novo pode levar até ~30 minutos para aparecer; se
+  os dois bancos caírem, o catálogo reserva cobre a vitrine. A paginação
+  (24 itens/página) é só exibição no navegador: a API entrega o catálogo
+  inteiro de uma vez (busca, filtro de gênero e contagens das guias usam a
+  lista completa), então menos itens por página não reduz leitura de banco
+  — quem economiza é cache + polling. Reduzir de verdade a leitura por
+  visitante exigiria paginação/busca no servidor, o que mudaria busca e
+  contagens; não foi feito.
 - Coleções/tabelas espelhadas: `games`, `gameRequests`/`game_requests`,
   `supporterMessages`/`supporter_messages`, `systemSettings/licenses`/
   `system_settings`.
