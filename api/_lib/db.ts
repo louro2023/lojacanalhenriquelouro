@@ -85,11 +85,12 @@ export function sendJson(
 
 // Cache de borda para leituras publicas: economiza quota dos planos
 // gratuitos (a maioria dos visitantes recebe a resposta do cache da Vercel).
-// 10 min de cache + 1h de stale-while-revalidate: em 19-20/12/2026 as quotas
+// 30 min de cache + 2h de stale-while-revalidate: em 19-20/12/2026 as quotas
 // gratuitas do Neon E do Firebase estouraram; jogo novo pode levar ate
-// ~10 min para aparecer, mas a loja nao fica vazia (catalogo reserva cobre).
-export const PUBLIC_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';
-export const GAMES_CACHE = 'public, s-maxage=600, stale-while-revalidate=3600';
+// ~30 min para aparecer, mas a loja nao fica vazia (catalogo reserva cobre).
+// A pedido de Henrique (2026-12-20): prazos maiores para o banco durar mais.
+export const PUBLIC_CACHE = 'public, s-maxage=1800, stale-while-revalidate=7200';
+export const GAMES_CACHE = 'public, s-maxage=1800, stale-while-revalidate=7200';
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
