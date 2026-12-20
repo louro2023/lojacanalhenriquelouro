@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { GameCard } from './components/GameCard';
 import { DownloadModal } from './components/DownloadModal';
 import { SupportModal } from './components/SupportModal';
@@ -18,6 +18,7 @@ import {
   GameItem,
   INITIAL_GAMES,
   subscribeGames,
+  subscribeHomebrew,
   GAME_GENRES,
   testFirebaseConnection,
 } from './lib/firebase';
@@ -152,10 +153,22 @@ export default function App() {
     }
   });
 
+  // Homebrew tem leitura propria e mais fresca (5 min) que o catalogo
+  // (30 min): depois que a guia Arquivo dos Videos foi aberta, o polling do
+  // catalogo nao sobrescreve os itens homebrew ja atualizados.
+  const homebrewFreshRef = useRef(false);
+
   useEffect(() => {
     testFirebaseConnection();
     const unsubscribe = subscribeGames((liveGames) => {
-      setGames(liveGames);
+      setGames((prev) =>
+        homebrewFreshRef.current
+          ? [
+              ...liveGames.filter((g) => g.category !== 'homebrew'),
+              ...prev.filter((g) => g.category === 'homebrew'),
+            ]
+          : liveGames
+      );
       const pendingId = readPendingGameId();
       if (pendingId) {
         const matched = liveGames.find((g) => g.id === pendingId);
@@ -170,6 +183,21 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  // Guia Arquivo dos Videos ativa: busca so homebrew a cada 5 min (aba
+  // visivel; o poll pausa oculta) e substitui esse subconjunto no estado,
+  // sem reler o catalogo inteiro. Nas outras guias, nada e buscado.
+  useEffect(() => {
+    if (activeTab !== 'homebrew') return;
+    const unsubscribe = subscribeHomebrew((items) => {
+      homebrewFreshRef.current = true;
+      setGames((prev) => [
+        ...prev.filter((g) => g.category !== 'homebrew'),
+        ...items,
+      ]);
+    });
+    return () => unsubscribe();
+  }, [activeTab]);
 
   // Restaura o modal do item se o navegador mobile/webview recarregar ou restaurar a guia via bfcache
   useEffect(() => {
@@ -251,7 +279,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, gameCatalog, ps4Catalog, homebrewCatalog]);
 
-  const GAMES_PER_PAGE = 40;
+  // 24 por pagina (antes 40): menos capas carregadas/renderizadas por vez.
+  // E so exibicao: o catalogo inteiro ja vem da API (busca/filtro/contagens
+  // das guias dependem da lista completa), entao isso nao muda a leitura
+  // do banco -- quem economiza cota e o cache de borda + polling espacado.
+  const GAMES_PER_PAGE = 24;
   const totalPages = Math.max(1, Math.ceil(filteredGames.length / GAMES_PER_PAGE));
   const safePage = Math.min(catalogPage, totalPages);
   const pagedGames = filteredGames.slice(
