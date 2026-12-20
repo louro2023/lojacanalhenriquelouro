@@ -40,17 +40,23 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 // Polling leve no lugar do tempo real: busca na montagem e a cada intervalo,
-// pausando com a aba oculta e retomando ao voltar (economiza o Neon Free).
+// pausando com a aba oculta e retomando ao voltar (economiza cota gratuita).
+// Intervalo de 30 min alinhado ao cache de borda (s-maxage=1800): buscar
+// antes disso so pegaria a mesma resposta cacheada. Ao voltar para a aba,
+// so busca de novo se ja passou o intervalo desde a ultima busca -- trocar
+// de aba toda hora nao gera leitura nova.
 function poll<T>(
   fetcher: () => Promise<T>,
   onData: (data: T) => void,
   onFirstError: () => void,
-  intervalMs = 120000
+  intervalMs = 1800000
 ) {
   let stopped = false;
   let succeeded = false;
+  let lastRunAt = 0;
   const run = async () => {
     if (stopped || (typeof document !== 'undefined' && document.hidden)) return;
+    lastRunAt = Date.now();
     try {
       const data = await fetcher();
       if (stopped) return;
@@ -63,7 +69,8 @@ function poll<T>(
   void run();
   const timer = setInterval(() => void run(), intervalMs);
   const onVisible = () => {
-    if (typeof document !== 'undefined' && !document.hidden) void run();
+    if (typeof document === 'undefined' || document.hidden) return;
+    if (Date.now() - lastRunAt >= intervalMs) void run();
   };
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisible);
