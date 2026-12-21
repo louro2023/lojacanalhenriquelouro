@@ -2,7 +2,7 @@ import { readJsonBody, verifyBearerHeader } from './_lib/adminAuth.ts';
 import {
   sendJson,
   databaseError,
-  PUBLIC_CACHE,
+  catalogCache,
   validText,
   type ApiRequest,
 } from './_lib/db.ts';
@@ -22,7 +22,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
           customNoticeMessage: typeof data.customNoticeMessage === 'string' ? data.customNoticeMessage : '',
           updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
         },
-      }, PUBLIC_CACHE);
+      }, catalogCache());
       return;
     }
 

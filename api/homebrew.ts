@@ -1,7 +1,7 @@
 import {
   sendJson,
   databaseError,
-  HOMEBREW_CACHE,
+  catalogCache,
   type ApiRequest,
 } from './_lib/db.ts';
 import { listHomebrew } from './_lib/store.ts';
@@ -15,7 +15,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
       const games = await listHomebrew();
-      sendJson(res, 200, { games }, HOMEBREW_CACHE);
+      sendJson(res, 200, { games }, catalogCache());
       return;
     }
     sendJson(res, 405, { error: 'Metodo nao permitido.' });

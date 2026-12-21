@@ -2,7 +2,7 @@ import { readJsonBody } from './_lib/adminAuth.ts';
 import {
   sendJson,
   databaseError,
-  GAMES_CACHE,
+  catalogCache,
   ID_PATTERN,
   type ApiRequest,
 } from './_lib/db.ts';
@@ -15,7 +15,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
       const games = await listGames();
-      sendJson(res, 200, { games }, GAMES_CACHE);
+      sendJson(res, 200, { games }, catalogCache());
       return;
     }
 
