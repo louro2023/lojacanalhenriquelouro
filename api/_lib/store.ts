@@ -1,6 +1,7 @@
 import { ensureSchema, getSql } from './db.ts';
 import { fsGet, fsList, fsMerge, fsQueryEquals, fsSet } from './firestore.ts';
 import { fallbackGames, fallbackGeneratedAt, fallbackSettings } from './fallback.ts';
+import { catalogSource, readLocalCatalog, updateLocalCatalog } from './localCatalog.ts';
 
 // Dois bancos com troca manual + sincronizacao (ver docs/bancos.md):
 // - DB_PROVIDER=neon (padrao) ou firebase define o banco PRINCIPAL.
@@ -68,6 +69,16 @@ function asInt(value: unknown): number {
 // ---------------- Catalogo (games) ----------------
 
 export async function listGames(): Promise<Record<string, unknown>[]> {
+  if (catalogSource() === 'local') {
+    try {
+      return (await readLocalCatalog()).games;
+    } catch (error) {
+      const games = fallbackGames();
+      if (games.length === 0) throw error;
+      console.error('Games: catalogo local falhou, servindo reserva:', (error as Error)?.message);
+      return games;
+    }
+  }
   try {
     return await readWithFallback('Games', async (provider) => {
     if (provider === 'neon') {
@@ -102,6 +113,10 @@ export async function listGames(): Promise<Record<string, unknown>[]> {
 // leitura filtrada no banco (SQL no Neon, runQuery no Firestore) para poder
 // usar cache curto sem gastar a cota com o catalogo inteiro.
 export async function listHomebrew(): Promise<Record<string, unknown>[]> {
+  if (catalogSource() === 'local') {
+    const games = await listGames();
+    return games.filter((g) => g.category === 'homebrew');
+  }
   try {
     return await readWithFallback('Homebrew', async (provider) => {
       if (provider === 'neon') {
@@ -177,6 +192,29 @@ export async function adminUpsertGame(
   id: string,
   game: Record<string, unknown>
 ): Promise<void> {
+  if (catalogSource() === 'local') {
+    await updateLocalCatalog((catalog) => {
+      const idx = catalog.games.findIndex((g) => g.id === id);
+      const previous = idx >= 0 ? catalog.games[idx] : {};
+      const now = new Date().toISOString();
+      const data: Record<string, unknown> = {
+        ...game,
+        id,
+        likes: previous.likes ?? game.likes,
+        downloads: previous.downloads ?? game.downloads,
+        createdAt:
+          (typeof previous.createdAt === 'string' && previous.createdAt) || now,
+        createdByAdmin:
+          typeof previous.createdByAdmin === 'boolean'
+            ? previous.createdByAdmin
+            : game.createdByAdmin,
+        updatedAt: now,
+      };
+      if (idx >= 0) catalog.games[idx] = data;
+      else catalog.games.push(data);
+    }, `admin: atualiza ${String(game.title ?? id)}`);
+    return;
+  }
   await writeDual(
     'Admin game',
     async (provider) => {
@@ -412,6 +450,14 @@ export async function createSupporterMessage(input: {
 // ---------------- Configuracoes (system_settings / systemSettings) ----------------
 
 export async function getSettings(): Promise<Record<string, unknown>> {
+  if (catalogSource() === 'local') {
+    try {
+      return (await readLocalCatalog()).settings;
+    } catch (error) {
+      console.error('Settings: catalogo local falhou, servindo reserva:', (error as Error)?.message);
+      return fallbackSettings();
+    }
+  }
   try {
     return await readWithFallback('Settings', async (provider) => {
       if (provider === 'neon') {
@@ -436,6 +482,12 @@ export async function getSettings(): Promise<Record<string, unknown>> {
 }
 
 export async function updateSettings(updates: Record<string, unknown>): Promise<void> {
+  if (catalogSource() === 'local') {
+    await updateLocalCatalog((catalog) => {
+      catalog.settings = { ...catalog.settings, ...updates };
+    }, 'admin: atualiza configuracoes');
+    return;
+  }
   const write = async (provider: DbProvider) => {
     if (provider === 'neon') {
       await ensureSchema();

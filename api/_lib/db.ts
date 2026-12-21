@@ -94,6 +94,14 @@ export const GAMES_CACHE = 'public, s-maxage=1800, stale-while-revalidate=7200';
 // Homebrew/Arquivo dos Videos: poucos itens, leitura barata, cache curto
 // para item novo dos videos aparecer em ~5 min (pedido de Henrique 2026-12-20).
 export const HOMEBREW_CACHE = 'public, s-maxage=300, stale-while-revalidate=900';
+// Catalogo local (CATALOG_SOURCE=local): sem cota de banco para economizar,
+// cache curto para a atualizacao do admin aparecer em segundos.
+export const LOCAL_CACHE = 'public, s-maxage=15, stale-while-revalidate=60';
+export function catalogCache(): string {
+  return process.env.CATALOG_SOURCE?.trim().toLowerCase() === 'local'
+    ? LOCAL_CACHE
+    : GAMES_CACHE;
+}
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 
