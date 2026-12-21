@@ -1102,7 +1102,8 @@ export function subscribeGames(
       }
       callback(buildCatalogItems(games, INITIAL_GAMES, includeDeleted));
     },
-    () => callback(INITIAL_GAMES)
+    () => callback(INITIAL_GAMES),
+    60000 // catalogo local: atualizacao do admin aparece em ~1 min
   );
 }
 
@@ -1123,7 +1124,7 @@ export function subscribeHomebrew(callback: (items: GameItem[]) => void) {
       callback(items);
     },
     () => {},
-    300000
+    60000
   );
 }
 
@@ -1409,7 +1410,8 @@ export function subscribeSystemSettings(callback: (settings: SystemSettings) => 
         updatedAt: settings?.updatedAt,
       });
     },
-    () => callback(DEFAULT_SYSTEM_SETTINGS)
+    () => callback(DEFAULT_SYSTEM_SETTINGS),
+    60000
   );
 }
 
