@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:23:19.598Z",
+ "generatedAt": "2026-12-22T12:23:29.291Z",
  "games": [
   {
    "likes": 10,
@@ -2265,26 +2265,26 @@
    "id": "minecraft_0hpf"
   },
   {
-   "category": "game",
-   "platform": "PS5",
-   "instructions": "",
-   "isDeleted": false,
-   "driveUrl": "https://vault1.link-vault.org/c/K7J88S4_",
    "title": "Silent Hill: Townfall",
+   "realName": "Silent.Hill.Townfall.exfat",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Terror",
+   "coverUrl": "/images/silent_hill_townfall.jpg",
+   "driveUrl": "https://vault1.link-vault.org/c/K7J88S4_",
    "extraLinks": [],
-   "primaryDownloadLabel": "",
    "developer": "Konami / Annapurna",
    "description": "Terror psicológico visceral e atmosfera densa na névoa enigmática. 100% testado e funcionando pronto para instalação no PS5.",
+   "instructions": "",
+   "primaryDownloadLabel": "",
    "primaryDownloadNote": "",
-   "genre": "Terror",
-   "createdByAdmin": false,
-   "downloads": 78,
-   "realName": "Silent.Hill.Townfall.exfat",
-   "createdAt": "2026-12-21T17:07:43.647Z",
-   "coverUrl": "/images/silent_hill_townfall.jpg",
-   "updatedAt": "2026-12-21T17:07:43.647Z",
    "likes": 138,
-   "id": "silenthill_townfall"
+   "downloads": 78,
+   "isDeleted": true,
+   "createdByAdmin": false,
+   "id": "silenthill_townfall",
+   "createdAt": "2026-12-21T17:07:43.647Z",
+   "updatedAt": "2026-12-22T12:23:29.290Z"
   },
   {
    "coverUrl": "/covers/battlefield_1.jpg",
