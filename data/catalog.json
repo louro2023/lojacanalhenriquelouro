@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T00:20:32.724Z",
+ "generatedAt": "2026-12-22T12:18:33.374Z",
  "games": [
   {
    "likes": 10,
@@ -1756,31 +1756,31 @@
    "id": "street_fighter_6_fighters_edition"
   },
   {
-   "genre": "Soulslike",
-   "developer": "7 PKG Dublado e legendado PTBR",
+   "title": "Dark Souls Remastered PS4",
    "realName": "Dark Souls Remastered PS4",
+   "platform": "PS4",
+   "category": "game",
+   "genre": "Soulslike",
    "coverUrl": "https://i.postimg.cc/MT1DSNMb/DK.jpg",
-   "createdByAdmin": true,
-   "primaryDownloadNote": "",
-   "instructions": "",
-   "likes": 0,
-   "primaryDownloadLabel": "Link",
-   "isDeleted": false,
-   "description": "7 PKG\nDublado e legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
-   "createdAt": "2026-12-14T18:37:09.550Z",
-   "updatedAt": "2026-12-21T17:22:10.862Z",
+   "driveUrl": "https://vikingfile.com/f/UPnG6aJxLg",
    "extraLinks": [
     {
      "name": "DLC",
      "url": "https://vikingfile.com/f/JD96MlvHD4"
     }
    ],
-   "category": "game",
-   "platform": "PS4",
-   "title": "Dark Souls Remastered PS4",
-   "driveUrl": "https://vikingfile.com/f/UPnG6aJxLg",
+   "developer": "7 PKG Dublado e legendado PTBR",
+   "description": "7 PKG\nDublado e legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
+   "instructions": "",
+   "primaryDownloadLabel": "Link",
+   "primaryDownloadNote": "",
+   "likes": 0,
    "downloads": 0,
-   "id": "dark_souls_remastered_ps4_k76l"
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "dark_souls_remastered_ps4_k76l",
+   "createdAt": "2026-12-14T18:37:09.550Z",
+   "updatedAt": "2026-12-22T12:18:33.374Z"
   },
   {
    "category": "game",
