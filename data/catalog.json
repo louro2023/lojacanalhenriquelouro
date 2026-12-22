@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:19:43.573Z",
+ "generatedAt": "2026-12-22T12:23:19.598Z",
  "games": [
   {
    "likes": 10,
@@ -4539,6 +4539,28 @@
    "createdByAdmin": true,
    "isDeleted": false,
    "id": "crash_bandicoot_4_it_s_about_time_zv0p"
+  },
+  {
+   "title": "PPSA33286",
+   "realName": "SILENT HILL Townfall PTBR FPKG",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Terror",
+   "coverUrl": "https://assets-prd.ignimgs.com/2026/12/14/silent-hill-townfall-playstation-51-1797256523430.jpg?width=220&dpr=3&format=jpg&auto=webp&quality=80",
+   "driveUrl": "https://vikingfile.com/f/ZJT73vSsvQ",
+   "extraLinks": [],
+   "developer": "KONAMI / PPSA33286 / 53 GB / FPKG",
+   "description": "53 GB / Áudio Inglês ou Japonês, Legendas PTBR / FPKG",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "silent_hill_townfall_ptbr_fpkg_klq5",
+   "createdAt": "2026-12-22T12:23:19.598Z",
+   "updatedAt": "2026-12-22T12:23:19.598Z"
   }
  ],
  "settings": {
