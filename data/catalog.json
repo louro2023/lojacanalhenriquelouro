@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:18:33.374Z",
+ "generatedAt": "2026-12-22T12:18:41.318Z",
  "games": [
   {
    "likes": 10,
@@ -227,31 +227,31 @@
    "id": "clair_obscur_expedition_33_87oj"
   },
   {
-   "downloads": 0,
-   "primaryDownloadNote": "",
-   "instructions": "",
    "title": "Dark Souls II: Scholar of the First Sin - PS4 (Exclusivo HL GAMES)",
-   "coverUrl": "https://i.postimg.cc/8Pxm7TRm/DK2.png",
    "realName": "Dark Souls II: Scholar of the First Sin - PS4 (Exclusivo HL GAMES)",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Soulslike",
+   "coverUrl": "https://i.postimg.cc/8Pxm7TRm/DK2.png",
+   "driveUrl": "https://vikingfile.com/f/Gcrc9c45HD",
    "extraLinks": [
     {
      "name": "DLC",
      "url": "https://vikingfile.com/f/L7ixityFBY"
     }
    ],
-   "createdByAdmin": true,
-   "updatedAt": "2026-12-21T16:46:45.203Z",
-   "createdAt": "2026-12-14T18:53:40.201Z",
-   "isDeleted": false,
-   "description": "12 PKG\nDublado e legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
-   "likes": 0,
-   "genre": "Soulslike",
-   "primaryDownloadLabel": "",
-   "driveUrl": "https://vikingfile.com/f/Gcrc9c45HD",
-   "platform": "PS5",
    "developer": "12 PKG / Dublado e legendado PTBR",
-   "category": "game",
-   "id": "dark_souls_ii_scholar_of_the_first_sin_ps4_exclu_4uuk"
+   "description": "12 PKG\nDublado e legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "dark_souls_ii_scholar_of_the_first_sin_ps4_exclu_4uuk",
+   "createdAt": "2026-12-14T18:53:40.201Z",
+   "updatedAt": "2026-12-22T12:18:41.318Z"
   },
   {
    "primaryDownloadLabel": "",
