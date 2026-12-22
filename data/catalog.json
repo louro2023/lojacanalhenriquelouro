@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:18:41.318Z",
+ "generatedAt": "2026-12-22T12:19:43.573Z",
  "games": [
   {
    "likes": 10,
@@ -1920,31 +1920,31 @@
    "id": "hellraiser_revival_deluxe"
   },
   {
+   "title": "Dark Souls III -  PS4 (exclusivaço HL Games)",
+   "realName": "Dark Souls III -  PS4 (exclusivaço HL Games)",
+   "platform": "PS4",
+   "category": "game",
    "genre": "Soulslike",
-   "isDeleted": false,
-   "realName": "Dark Souls II: Scholar of the First Sin - PS4 (exclusivaço HL Games)",
    "coverUrl": "https://i.postimg.cc/7ZFJkNF9/DKIII.png",
-   "instructions": "Forma de instalar: baixe os 2 arquivos e instale juntos",
-   "description": "22 PKG legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
-   "likes": 1,
-   "developer": "22 PKG legendado PTBR",
+   "driveUrl": "https://vikingfile.com/f/ZukVcS4oPv",
    "extraLinks": [
     {
-     "url": "https://vikingfile.com/f/d7wDDyN051",
-     "name": "Update v1.03"
+     "name": "Update v1.03",
+     "url": "https://vikingfile.com/f/d7wDDyN051"
     }
    ],
-   "category": "game",
-   "platform": "PS4",
-   "downloads": 0,
-   "driveUrl": "https://vikingfile.com/f/ZukVcS4oPv",
+   "developer": "22 PKG legendado PTBR",
+   "description": "22 PKG legendado PTBR\n\n❌ Encontrou um erro? Reporte aos adms para corrigirmos.",
+   "instructions": "Forma de instalar: baixe os 2 arquivos e instale juntos",
    "primaryDownloadLabel": "",
-   "updatedAt": "2026-12-21T17:22:07.690Z",
    "primaryDownloadNote": "",
-   "createdAt": "2026-12-14T19:18:37.899Z",
-   "title": "Dark Souls II: Scholar of the First Sin - PS4 (exclusivaço HL Games)",
+   "likes": 1,
+   "downloads": 0,
+   "isDeleted": false,
    "createdByAdmin": true,
-   "id": "dark_souls_ii_scholar_of_the_first_sin_ps4_exclu_9oir"
+   "id": "dark_souls_ii_scholar_of_the_first_sin_ps4_exclu_9oir",
+   "createdAt": "2026-12-14T19:18:37.899Z",
+   "updatedAt": "2026-12-22T12:19:43.573Z"
   },
   {
    "genre": "RPG",
