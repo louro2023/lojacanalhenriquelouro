@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23T18:22:36.321Z",
+ "generatedAt": "2026-12-23T18:24:41.847Z",
  "games": [
   {
    "likes": 10,
@@ -2477,26 +2477,26 @@
    "id": "subnautica_below_zero_0mph"
   },
   {
-   "primaryDownloadLabel": "",
-   "genre": "Tiro / FPS",
-   "isDeleted": false,
-   "instructions": "Password:  SuperPSX",
-   "driveUrl": "https://stor13.zeppla.online/_MsuhKv5vOb3wv9fkzt7h/[SPSX]-Battlefield.6-PPSA19534-USA-v01.000.016-FPKG.pkg?token=nxNzxjRdjlOC0W3J5WBpqFFtBihz_xJhhc9ICplsUzI&expires=1797194711",
-   "developer": "PPSA19534 – USA",
-   "category": "game",
-   "platform": "PS5",
-   "likes": 5,
-   "primaryDownloadNote": "",
-   "downloads": 0,
-   "realName": "Battlefield 6 FPKG",
-   "coverUrl": "https://i.postimg.cc/Kjj8c42S/Battlefield-6-PS5.jpg",
    "title": "Battlefield 6",
-   "updatedAt": "2026-12-21T16:57:14.405Z",
-   "createdByAdmin": true,
-   "description": "German, English, Spanish, French, Italian, Japanese, Korean, Polish, Chinese",
-   "createdAt": "2026-12-12T20:48:12.739Z",
+   "realName": "Battlefield 6 FPKG",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Tiro / FPS",
+   "coverUrl": "https://i.postimg.cc/Kjj8c42S/Battlefield-6-PS5.jpg",
+   "driveUrl": "https://stor13.zeppla.online/_MsuhKv5vOb3wv9fkzt7h/[SPSX]-Battlefield.6-PPSA19534-USA-v01.000.016-FPKG.pkg?token=nxNzxjRdjlOC0W3J5WBpqFFtBihz_xJhhc9ICplsUzI&expires=1797194711",
    "extraLinks": [],
-   "id": "battlefield_6_fpkg_sccl"
+   "developer": "PPSA19534 – USA",
+   "description": "German, English, Spanish, French, Italian, Japanese, Korean, Polish, Chinese",
+   "instructions": "Password:  SuperPSX",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 5,
+   "downloads": 0,
+   "isDeleted": true,
+   "createdByAdmin": true,
+   "id": "battlefield_6_fpkg_sccl",
+   "createdAt": "2026-12-12T20:48:12.739Z",
+   "updatedAt": "2026-12-23T18:24:41.847Z"
   },
   {
    "isDeleted": false,
