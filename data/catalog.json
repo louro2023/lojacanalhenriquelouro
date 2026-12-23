@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T12:23:29.291Z",
+ "generatedAt": "2026-12-23T18:22:36.321Z",
  "games": [
   {
    "likes": 10,
@@ -4034,26 +4034,26 @@
    "id": "greedfall_the_dying_world_1adv"
   },
   {
-   "createdAt": "2026-12-12T18:54:57.855Z",
-   "updatedAt": "2026-12-21T22:33:05.110Z",
    "title": "PPSA34008",
-   "primaryDownloadNote": "",
-   "coverUrl": "https://tse3.mm.bing.net/th/id/OIP.aN3IkYTPwQF-UwuQHtxmQwHaJ4?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-   "primaryDownloadLabel": "",
    "realName": "Mortal Shell II  - FPKG PTBR",
-   "downloads": 390,
    "platform": "PS5",
    "category": "game",
+   "genre": "Soulslike",
+   "coverUrl": "https://tse3.mm.bing.net/th/id/OIP.aN3IkYTPwQF-UwuQHtxmQwHaJ4?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
+   "driveUrl": "https://vikingfile.com/f/yAGdqfmHUt",
+   "extraLinks": [],
    "developer": "Cold Symmetry / Playstack",
    "description": "31 GB  / ÁUDIO INGLÊS, LEGENDAS PTBR  / FPKG",
-   "driveUrl": "https://vikingfile.com/f/yAGdqfmHUt",
-   "likes": 218,
-   "createdByAdmin": false,
-   "extraLinks": [],
-   "isDeleted": false,
    "instructions": "",
-   "genre": "Soulslike",
-   "id": "mortal_shell_2"
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 218,
+   "downloads": 390,
+   "isDeleted": true,
+   "createdByAdmin": false,
+   "id": "mortal_shell_2",
+   "createdAt": "2026-12-12T18:54:57.855Z",
+   "updatedAt": "2026-12-23T18:22:36.321Z"
   },
   {
    "instructions": "",
