@@ -1,45 +1,45 @@
 {
- "generatedAt": "2026-12-24T17:13:13.205Z",
+ "generatedAt": "2026-12-25T02:20:33.350Z",
  "games": [
   {
    "likes": 10,
    "id": "frame_gen_gta6"
   },
   {
-   "instructions": "",
-   "coverUrl": "/covers/gta_vi.jpg",
-   "isDeleted": false,
-   "realName": "Grand Theft Auto VI FPKG",
-   "primaryDownloadNote": "",
    "title": "Grand Theft Auto VI GTA 6",
-   "primaryDownloadLabel": "",
-   "developer": "Rockstar Games",
-   "description": "Explore o vibrante estado de Leonida e as ruas ensolaradas de Vice City no maior mundo aberto da Rockstar Games, disponível nas versões FPKG BKP 4.xx e ZSTD para PS5.",
-   "downloads": 1277,
-   "likes": 571,
-   "extraLinks": [
-    {
-     "url": "https://vikingfile.com/f/ZbYf8KbOWD#GRAND",
-     "name": "Download FPKG BKP 4.xx"
-    },
-    {
-     "name": "Download ZSTD",
-     "url": "https://vikingfile.com/f/9bEYrqnxdS"
-    },
-    {
-     "url": "https://vik1ngf1le.online/f/ywYrSzhQk3",
-     "description": "Patch de correção: ajusta o erro de fechar o jogo, ajusta o clima para chover e traz mais melhorias.",
-     "name": "Download Patch de Correção"
-    }
-   ],
+   "realName": "Grand Theft Auto VI FPKG",
    "platform": "PS5",
    "category": "game",
    "genre": "Mundo Aberto",
-   "driveUrl": "https://vikingfile.com/f/ZbYf8KbOWD#GRAND",
+   "coverUrl": "/covers/gta_vi.jpg",
+   "driveUrl": "https://gofile.io/d/TFWXulF8",
+   "extraLinks": [
+    {
+     "name": "Download - GoFile",
+     "url": "https://gofile.io/d/TFWXulF8"
+    },
+    {
+     "name": "Download - BuzzHeavier",
+     "url": "https://buzzheavier.com/aplm4oxvt1ee"
+    },
+    {
+     "name": "Download - VikingFile",
+     "url": "https://vikingfile.com/f/VrlJeB2oaj#GRAND",
+     "description": "Patch de correção: ajusta o erro de fechar o jogo, ajusta o clima para chover e traz mais melhorias."
+    }
+   ],
+   "developer": "Rockstar Games",
+   "description": "Explore o vibrante estado de Leonida e as ruas ensolaradas de Vice City no maior mundo aberto da Rockstar Games, disponível nas versões FPKG BKP 4.xx e ZSTD para PS5.",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 571,
+   "downloads": 1277,
+   "isDeleted": false,
    "createdByAdmin": false,
+   "id": "gta_vi",
    "createdAt": "2026-12-12T17:52:42.334Z",
-   "updatedAt": "2026-12-21T17:06:00.127Z",
-   "id": "gta_vi"
+   "updatedAt": "2026-12-25T02:20:33.349Z"
   },
   {
    "coverUrl": "https://upload.wikimedia.org/wikipedia/en/5/5b/Mortal_Kombat_1_key_art.jpeg",
