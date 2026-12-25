@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-25T02:20:33.350Z",
+ "generatedAt": "2026-12-25T02:22:44.791Z",
  "games": [
   {
    "likes": 10,
@@ -24,8 +24,7 @@
     },
     {
      "name": "Download - VikingFile",
-     "url": "https://vikingfile.com/f/VrlJeB2oaj#GRAND",
-     "description": "Patch de correção: ajusta o erro de fechar o jogo, ajusta o clima para chover e traz mais melhorias."
+     "url": "https://vikingfile.com/f/VrlJeB2oaj#GRAND"
     }
    ],
    "developer": "Rockstar Games",
@@ -39,7 +38,7 @@
    "createdByAdmin": false,
    "id": "gta_vi",
    "createdAt": "2026-12-12T17:52:42.334Z",
-   "updatedAt": "2026-12-25T02:20:33.349Z"
+   "updatedAt": "2026-12-25T02:22:44.791Z"
   },
   {
    "coverUrl": "https://upload.wikimedia.org/wikipedia/en/5/5b/Mortal_Kombat_1_key_art.jpeg",
