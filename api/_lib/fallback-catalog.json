@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T20:22:18.706Z",
+  "generatedAt": "2026-12-29T18:49:03.679Z",
   "games": [
     {
       "likes": 10,
@@ -4604,6 +4604,28 @@
       "id": "emulador_switch_1_e_2_firmwares_e_keys_712z",
       "createdAt": "2026-12-28T20:22:18.706Z",
       "updatedAt": "2026-12-28T20:22:18.706Z"
+    },
+    {
+      "title": "Prince of Persia The Lost Crown PS5",
+      "realName": "Prince of Persia The Lost Crown PS5",
+      "platform": "PS5",
+      "category": "game",
+      "genre": "Aventura",
+      "coverUrl": "https://i.postimg.cc/G200PW2H/Prince-of-Persia-The-Lost-Crown.webp",
+      "driveUrl": "https://vik1ngf1le.online/f/9xlIr5HAz0",
+      "extraLinks": [],
+      "developer": "PPSA10067 – USA / 21 GB / Jogo em Pasta",
+      "description": "Vozes: Inglês, francês (França), alemão, espanhol\n\nIdiomas da tela: Árabe, chinês (simplificado), chinês (tradicional), inglês, francês (França), alemão, italiano, japonês, coreano, polonês, português (Brasil), russo, espanhol",
+      "instructions": "Senha : SuperPSX",
+      "primaryDownloadLabel": "Download",
+      "primaryDownloadNote": "",
+      "likes": 0,
+      "downloads": 0,
+      "isDeleted": false,
+      "createdByAdmin": true,
+      "id": "prince_of_persia_the_lost_crown_ps5_vehz",
+      "createdAt": "2026-12-29T18:49:03.679Z",
+      "updatedAt": "2026-12-29T18:49:03.679Z"
     }
   ],
   "settings": {
