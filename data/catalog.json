@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-29T18:49:03.679Z",
+ "generatedAt": "2026-12-29T22:00:30.490Z",
  "games": [
   {
    "likes": 10,
@@ -4626,6 +4626,28 @@
    "id": "prince_of_persia_the_lost_crown_ps5_vehz",
    "createdAt": "2026-12-29T18:49:03.679Z",
    "updatedAt": "2026-12-29T18:49:03.679Z"
+  },
+  {
+   "title": "PACOTE EMULADOR PS2",
+   "realName": "PACOTE EMULADOR PS2",
+   "platform": "PS5",
+   "category": "homebrew",
+   "genre": "",
+   "coverUrl": "https://drive.google.com/thumbnail?id=1zuGs9AJ4zS1eWo2_NKIGbO7nnYiOTKLH&sz=w1000",
+   "driveUrl": "https://drive.google.com/drive/folders/19I7NBUT3XqMjGRss-c5B0ezX-n5LEtaq?usp=drive_link",
+   "extraLinks": [],
+   "developer": "",
+   "description": "",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "pacote_emulador_ps2_6g2z",
+   "createdAt": "2026-12-29T22:00:30.490Z",
+   "updatedAt": "2026-12-29T22:00:30.490Z"
   }
  ],
  "settings": {
