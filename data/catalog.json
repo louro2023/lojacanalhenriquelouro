@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30T18:30:54.568Z",
+ "generatedAt": "2026-12-30T18:55:24.786Z",
  "games": [
   {
    "likes": 10,
@@ -4702,6 +4702,28 @@
    "id": "ghost_of_yotei_complete_edition_3q3r",
    "createdAt": "2026-12-30T18:30:54.568Z",
    "updatedAt": "2026-12-30T18:30:54.568Z"
+  },
+  {
+   "title": "PPSA04018",
+   "realName": "The Witcher 3: Wild Hunt — Remastered",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "RPG",
+   "coverUrl": "https://love-games1.net/_ld/229/88679215.png",
+   "driveUrl": "https://akirabox.to/downloads",
+   "extraLinks": [],
+   "developer": "CD Projekt Red / PPSA04018 / 75 GB / FPKG",
+   "description": "FPKG / 75 GB / Dublado e Legendado PTBR",
+   "instructions": "Extrair arquivo e instalar o FPKG no PS5",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "the_witcher_3_wild_hunt_remastered_ypc7",
+   "createdAt": "2026-12-30T18:55:24.786Z",
+   "updatedAt": "2026-12-30T18:55:24.786Z"
   }
  ],
  "settings": {
