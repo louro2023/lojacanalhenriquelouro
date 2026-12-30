@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30T18:01:07.103Z",
+ "generatedAt": "2026-12-30T18:14:58.055Z",
  "games": [
   {
    "likes": 10,
@@ -4653,6 +4653,28 @@
    "id": "pacote_emulador_ps2_6g2z",
    "createdAt": "2026-12-29T22:00:30.490Z",
    "updatedAt": "2026-12-29T22:00:30.490Z"
+  },
+  {
+   "title": "PPSA24096",
+   "realName": "Cronos The New Dawn - The Final Countdown",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Terror",
+   "coverUrl": "https://tse1.mm.bing.net/th/id/OIP.TIH0cVM8LCyE6_AJ7KKnBgAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
+   "driveUrl": "https://www.rootz.so/d/1bVc4u",
+   "extraLinks": [],
+   "developer": "Bloober Team",
+   "description": "Deluxe + Bônus Pré-venda + DLC Lazarus / FPKG / 21 GB / Áudio Inglês, Legendas PTBR",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "cronos_the_new_dawn_the_final_countdown_nquj",
+   "createdAt": "2026-12-30T18:14:58.055Z",
+   "updatedAt": "2026-12-30T18:14:58.055Z"
   }
  ],
  "settings": {
