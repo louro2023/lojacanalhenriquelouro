@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T22:00:30.490Z",
+  "generatedAt": "2026-12-30T18:01:07.103Z",
   "games": [
     {
       "likes": 10,
@@ -4590,8 +4590,7 @@
       "category": "homebrew",
       "genre": "",
       "coverUrl": "https://drive.google.com/thumbnail?id=1OGJgkpawkt5c9AZ9h6wccJSl5zku43Ke&sz=w1000",
-      "driveUrl": "https://drive.google.com/drive/folders/1Pexkpb3GAvE416GcXx8WjuqLZDIXsQ5A?usp=drive_link",
-      "extraLinks": [],
+      "driveUrl": "https://drive.google.com/drive/folders/1Pexkpb3GAvE416GcXx8WjuqLZDIXsQ5A?usp=drive_link",       "extraLinks": [         {           "name": "Download - BuzzHeavier",           "url": "https://ts.buzzheavier.com/d/i1quijmpu8yd?v=IZ9AgbuMnPmUOGezDWEoh2fRaThWT1W3yS5q0uxRI-Rh23Seha60yiB3TRSlwmR5IZOqtMe4W_3oNfcsKSVsJQuE-3gGhvUe6U5FW8aAiA44C_Vbfl7SePC2Wq2tr0mE50yB4SHefnlI9dJPva_NMrv97KUrI1joYgTKsyWT7aiKYMzG8y0T-0iSaLMAKFHVmOrVN8vb"         }       ],
       "developer": "",
       "description": "",
       "instructions": "",
@@ -4603,7 +4602,7 @@
       "createdByAdmin": true,
       "id": "emulador_switch_1_e_2_firmwares_e_keys_712z",
       "createdAt": "2026-12-28T20:22:18.706Z",
-      "updatedAt": "2026-12-28T20:22:18.706Z"
+      "updatedAt": "2026-12-30T18:01:07.103Z"
     },
     {
       "title": "Prince of Persia The Lost Crown PS5",
