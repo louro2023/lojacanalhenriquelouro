@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30T18:14:58.055Z",
+ "generatedAt": "2026-12-30T18:30:54.568Z",
  "games": [
   {
    "likes": 10,
@@ -4675,6 +4675,33 @@
    "id": "cronos_the_new_dawn_the_final_countdown_nquj",
    "createdAt": "2026-12-30T18:14:58.055Z",
    "updatedAt": "2026-12-30T18:14:58.055Z"
+  },
+  {
+   "title": "PPSA26344",
+   "realName": "Ghost of Yotei - Complete Edition",
+   "platform": "PS5",
+   "category": "game",
+   "genre": "Ação",
+   "coverUrl": "https://tse4.mm.bing.net/th/id/OIP.7UVJ3NPnLpi4JBuFw00mhQHaJR?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
+   "driveUrl": "https://theditch.st/sdkhxfmk",
+   "extraLinks": [
+    {
+     "name": "DLC",
+     "url": "https://gofile.io/d/CXorrC0y"
+    }
+   ],
+   "developer": "Playstation Studios / PPSA26344 / 122 GB / FPKG",
+   "description": "Versão completa / FPKG / 122 GB / Dublado e Legendado PTBR",
+   "instructions": "",
+   "primaryDownloadLabel": "",
+   "primaryDownloadNote": "",
+   "likes": 0,
+   "downloads": 0,
+   "isDeleted": false,
+   "createdByAdmin": true,
+   "id": "ghost_of_yotei_complete_edition_3q3r",
+   "createdAt": "2026-12-30T18:30:54.568Z",
+   "updatedAt": "2026-12-30T18:30:54.568Z"
   }
  ],
  "settings": {
