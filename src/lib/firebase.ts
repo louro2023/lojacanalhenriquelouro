@@ -129,6 +129,7 @@ export interface GameItem {
   genre?: string;
   isDeleted?: boolean;
   createdByAdmin?: boolean;
+  priority?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -991,6 +992,13 @@ export const PARTNER_GAME_IDS = new Set<string>([
 
 const REMOVED_GAME_IDS = new Set<string>(['ace_combat_8']);
 
+// Prioridade na vitrine: inteiro 0-9999 (0 = normal, maior aparece primeiro).
+export function normalizePriority(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(9999, Math.max(0, Math.floor(value)))
+    : 0;
+}
+
 function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any> | undefined, isPartner: boolean): GameItem {
   if (!liveData) {
     return {
@@ -1023,6 +1031,7 @@ function mergeLiveGameOverride(initGame: GameItem, liveData: Record<string, any>
     downloads: typeof liveData.downloads === 'number' ? liveData.downloads : initGame.downloads,
     isDeleted: liveData.isDeleted === true,
     createdByAdmin: liveData.createdByAdmin === true,
+    priority: normalizePriority(liveData.priority ?? initGame.priority),
     createdAt: typeof liveData.createdAt === 'string' ? liveData.createdAt : initGame.createdAt,
     updatedAt: typeof liveData.updatedAt === 'string' ? liveData.updatedAt : initGame.updatedAt,
     partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
@@ -1074,6 +1083,7 @@ function buildCatalogItems(
         extraLinks: Array.isArray(data.extraLinks) ? data.extraLinks : [],
         isDeleted: data.isDeleted === true,
         createdByAdmin: data.createdByAdmin !== false,
+        priority: normalizePriority(data.priority),
         createdAt: data.createdAt || '',
         updatedAt: data.updatedAt || '',
         partnerCredit: isPartner ? RAFAEL_PARTNER_CREDIT : undefined,
@@ -1176,6 +1186,7 @@ export interface SaveAdminGameInput {
   downloads?: number;
   createdAt?: string;
   createdByAdmin?: boolean;
+  priority?: number;
 }
 
 async function writeAdminGame(token: string, id: string, game: Record<string, unknown>): Promise<{ success: boolean; id?: string; error?: string }> {
@@ -1258,6 +1269,7 @@ export async function saveAdminGame(
     downloads: typeof input.downloads === 'number' && input.downloads >= 0 ? Math.floor(input.downloads) : 0,
     isDeleted: false,
     createdByAdmin: input.createdByAdmin ?? !input.id,
+    priority: normalizePriority(input.priority),
     createdAt: input.createdAt || nowIso,
     updatedAt: nowIso,
   };
@@ -1316,6 +1328,7 @@ export async function setAdminGameDeleted(
     downloads: Math.max(0, Math.floor(game.downloads || 0)),
     isDeleted,
     createdByAdmin: game.createdByAdmin === true,
+    priority: normalizePriority(game.priority),
     createdAt: game.createdAt || nowIso,
     updatedAt: nowIso,
   };
