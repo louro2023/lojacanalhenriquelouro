@@ -51,6 +51,7 @@ interface GameFormState {
   extraLinks: GameExtraLink[];
   likes: number;
   downloads: number;
+  priority: number;
   createdAt?: string;
   createdByAdmin?: boolean;
 }
@@ -71,6 +72,7 @@ const EMPTY_FORM: GameFormState = {
   extraLinks: [],
   likes: 0,
   downloads: 0,
+  priority: 0,
 };
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
@@ -325,6 +327,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
       extraLinks: Array.isArray(game.extraLinks) ? game.extraLinks.map((x) => ({ ...x })) : [],
       likes: game.likes || 0,
       downloads: game.downloads || 0,
+      priority: game.priority || 0,
       createdAt: game.createdAt,
       createdByAdmin: game.createdByAdmin,
     });
@@ -454,6 +457,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
         extraLinks: formState.extraLinks,
         likes: formState.likes,
         downloads: formState.downloads,
+        priority: formState.priority,
         createdAt: formState.createdAt,
         createdByAdmin: formState.createdByAdmin,
       }, adminToken!);
@@ -1150,6 +1154,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToStore }) => {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-300 block mb-1">
+                    Prioridade na vitrine
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={9999}
+                    step={1}
+                    value={formState.priority}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        priority: Math.min(9999, Math.max(0, Math.floor(Number(e.target.value) || 0))),
+                      }))
+                    }
+                    className="w-full h-10 px-3 rounded-lg bg-[#0a0d14] border border-white/10 focus:border-[#0070d1] focus:outline-none text-sm text-white"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    0 = normal. Número maior aparece primeiro na aba.
+                  </p>
                 </div>
               </div>
 
