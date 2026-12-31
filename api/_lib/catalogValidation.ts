@@ -24,6 +24,8 @@ export function validateGame(id: unknown, input: unknown): Record<string, unknow
         (link.description !== undefined && (typeof link.description !== 'string' || link.description.length > 300))) throw new Error('Link alternativo invalido.');
     return { name: link.name.trim(), url: link.url.trim(), ...(link.description ? { description: link.description } : {}) };
   });
+  const priorityValue = game.priority ?? 0;
+  if (typeof priorityValue !== 'number' || !Number.isSafeInteger(priorityValue) || priorityValue < 0 || priorityValue > 9999) throw new Error('Campo invalido: priority.');
   const count = (key: string): number => {
     const value = game[key] ?? 0;
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error(`Contador invalido: ${key}.`);
@@ -35,6 +37,6 @@ export function validateGame(id: unknown, input: unknown): Record<string, unknow
     developer: text('developer', 150), description: text('description', 1000), instructions: text('instructions', 500),
     primaryDownloadLabel: text('primaryDownloadLabel', 150), primaryDownloadNote: text('primaryDownloadNote', 300),
     likes: count('likes'), downloads: count('downloads'), isDeleted: game.isDeleted,
-    createdByAdmin: game.createdByAdmin === true,
+    createdByAdmin: game.createdByAdmin === true, priority: priorityValue,
   };
 }
