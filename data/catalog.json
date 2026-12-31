@@ -4604,7 +4604,8 @@
    "createdByAdmin": true,
    "id": "pacote_de_desbloqueio_14_00_ate_14_42_6z3z",
    "createdAt": "2026-12-26T18:48:23.777Z",
-   "updatedAt": "2026-12-31T19:48:05.276Z"
+   "updatedAt": "2026-12-31T19:48:05.276Z",
+   "priority": 100
   },
   {
    "title": "EMULADOR SWITCH 1 E 2 + FIRMWARES E KEYS",
