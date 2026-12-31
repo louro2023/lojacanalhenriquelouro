@@ -43,6 +43,14 @@ const isPs4Game = (item: GameItem) =>
 const isPs5Game = (item: GameItem) =>
   item.category !== 'homebrew' && !((item.platform || '').toUpperCase() === 'PS4');
 
+// Prioridade na vitrine: maior aparece primeiro; empate mantem a ordem atual
+// (ordenacao estavel). Sem prioridade (0) = ordem normal do catalogo.
+const sortByPriority = (items: GameItem[]): GameItem[] =>
+  items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (b.item.priority || 0) - (a.item.priority || 0) || a.index - b.index)
+    .map(({ item }) => item);
+
 function readPendingGameId(): string | null {
   try {
     const hash = window.location.hash || '';
@@ -141,7 +149,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<StoreTab>(() => {
     const pendingId = readPendingGameId();
     const pendingItem = pendingId ? INITIAL_GAMES.find((g) => g.id === pendingId) : null;
-    return pendingItem?.category === 'homebrew' ? 'homebrew' : 'games';
+    if (!pendingItem) return 'homebrew';
+    if (pendingItem.category === 'homebrew') return 'homebrew';
+    return isPs4Game(pendingItem) && !isPs5Game(pendingItem) ? 'ps4' : 'games';
   });
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [isSiteUnlocked, setIsSiteUnlocked] = useState<boolean>(() => hasValidUnlockState());
@@ -235,12 +245,12 @@ export default function App() {
     };
   }, [games]);
 
-  const gameCatalog = useMemo(() => games.filter(isPs5Game), [games]);
+  const gameCatalog = useMemo(() => sortByPriority(games.filter(isPs5Game)), [games]);
 
-  const ps4Catalog = useMemo(() => games.filter(isPs4Game), [games]);
+  const ps4Catalog = useMemo(() => sortByPriority(games.filter(isPs4Game)), [games]);
 
   const homebrewCatalog = useMemo(
-    () => games.filter((item) => item.category === 'homebrew'),
+    () => sortByPriority(games.filter((item) => item.category === 'homebrew')),
     [games]
   );
 
@@ -393,7 +403,7 @@ export default function App() {
             href="#loja"
             onClick={(e) => {
               e.preventDefault();
-              setActiveTab('games');
+              setActiveTab('homebrew');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="flex items-center gap-2 sm:gap-3 whitespace-nowrap shrink-0 group min-w-0"
@@ -410,6 +420,17 @@ export default function App() {
 
           {/* Zone 2: Clean Single-Line Nav Links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => switchTabAndScroll('homebrew')}
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                activeTab === 'homebrew'
+                  ? 'text-white border-[#0070d1]'
+                  : 'text-slate-400 border-transparent hover:text-white'
+              }`}
+            >
+              Arquivo dos Vídeos
+            </button>
             <button
               type="button"
               onClick={() => switchTabAndScroll('games')}
@@ -431,17 +452,6 @@ export default function App() {
               }`}
             >
               Jogos PS4
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTabAndScroll('homebrew')}
-              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
-                activeTab === 'homebrew'
-                  ? 'text-white border-[#0070d1]'
-                  : 'text-slate-400 border-transparent hover:text-white'
-              }`}
-            >
-              Arquivo dos Vídeos
             </button>
             <a
               href="#peca-seu-game"
@@ -501,13 +511,6 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-3 mt-5">
               <button
                 type="button"
-                onClick={() => switchTabAndScroll('games')}
-                className="px-5 py-2.5 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Explorar Jogos ({gameCatalog.length})
-              </button>
-              <button
-                type="button"
                 onClick={() => switchTabAndScroll('homebrew')}
                 className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
@@ -515,6 +518,13 @@ export default function App() {
                   Arquivo dos Vídeos ({homebrewCatalog.length})
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTabAndScroll('games')}
+                className="px-5 py-2.5 rounded-full bg-[#0070d1] hover:bg-[#1a82dc] text-white font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Explorar Jogos ({gameCatalog.length})
               </button>
             </div>
           </div>
@@ -533,6 +543,27 @@ export default function App() {
               aria-label="Categorias da loja"
               className="inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[#121722] border border-white/10 self-start overflow-x-auto max-w-full"
             >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'homebrew'}
+                onClick={() => setActiveTab('homebrew')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  activeTab === 'homebrew'
+                    ? 'bg-[#0070d1] text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Wrench className="w-4 h-4 shrink-0" />
+                <span>Arquivo dos Vídeos</span>
+                <span
+                  className={`text-xs ${
+                    activeTab === 'homebrew' ? 'text-sky-100' : 'text-slate-500'
+                  }`}
+                >
+                  {homebrewCatalog.length}
+                </span>
+              </button>
               <button
                 type="button"
                 role="tab"
@@ -577,27 +608,6 @@ export default function App() {
                 </span>
               </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'homebrew'}
-                onClick={() => setActiveTab('homebrew')}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                  activeTab === 'homebrew'
-                    ? 'bg-[#0070d1] text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Wrench className="w-4 h-4 shrink-0" />
-                <span>Arquivo dos Vídeos</span>
-                <span
-                  className={`text-xs ${
-                    activeTab === 'homebrew' ? 'text-sky-100' : 'text-slate-500'
-                  }`}
-                >
-                  {homebrewCatalog.length}
-                </span>
-              </button>
             </div>
 
             {/* Search Input */}
