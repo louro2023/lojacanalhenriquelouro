@@ -71,6 +71,11 @@ test('catalog validator rejects unsafe URLs, invalid identifiers and malformed a
   assert.throws(() => validateGame('test', { ...game, extraLinks: [null] }));
   assert.throws(() => validateGame('test', { ...game, extraLinks: [{ name: 'OK', url: 'https://example.com' }, { name: 'Bad', url: 'javascript:bad' }] }));
   assert.equal(validateGame('test', { ...game, injected: 'ignore' }).injected, undefined);
+  assert.equal(validateGame('test', { ...game, priority: 100 }).priority, 100);
+  assert.equal(validateGame('test', game).priority, 0);
+  assert.throws(() => validateGame('test', { ...game, priority: -1 }));
+  assert.throws(() => validateGame('test', { ...game, priority: 10000 }));
+  assert.throws(() => validateGame('test', { ...game, priority: 1.5 }));
 });
 
 test('preparsed Vercel request bodies obey the same byte limit as streamed bodies', async () => {
