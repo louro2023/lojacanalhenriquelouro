@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-31T21:52:04.229Z",
+ "generatedAt": "2027-01-01T18:07:46.486Z",
  "games": [
   {
    "likes": 10,
@@ -4586,11 +4586,11 @@
    "category": "homebrew",
    "genre": "",
    "coverUrl": "https://drive.google.com/thumbnail?id=1TGtcLWuTtvTCciJDsjM2DlGK6CKjh1Oh&sz=w1000",
-   "driveUrl": "https://drive.google.com/drive/folders/1jgp5D83lDT96A9Z69n-fvqjITTQjN1zL",
+   "driveUrl": "https://buzzheavier.com/zebw3yjwmqyt",
    "extraLinks": [
     {
-     "name": "Download - BuzzHeavier",
-     "url": "https://buzzheavier.com/zebw3yjwmqyt"
+     "name": "Download - Google Drive",
+     "url": "https://drive.google.com/drive/folders/1jgp5D83lDT96A9Z69n-fvqjITTQjN1zL"
     }
    ],
    "developer": "",
@@ -4602,10 +4602,10 @@
    "downloads": 0,
    "isDeleted": false,
    "createdByAdmin": true,
+   "priority": 100,
    "id": "pacote_de_desbloqueio_14_00_ate_14_42_6z3z",
    "createdAt": "2026-12-26T18:48:23.777Z",
-   "updatedAt": "2026-12-31T19:48:05.276Z",
-   "priority": 100
+   "updatedAt": "2027-01-01T18:07:46.486Z"
   },
   {
    "title": "EMULADOR SWITCH 1 E 2 + FIRMWARES E KEYS",
